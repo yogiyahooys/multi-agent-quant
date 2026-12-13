@@ -122,15 +122,20 @@ def scan_market_opportunities(
 
         allow_list = {str(name) for name in (scan_cfg.get("symbols") or [])}
         tradeable: List[str] = []
+        trade_modes: Dict[str, int] = {}
         for sym in all_symbols:
             name = str(sym.get("name") or "").strip()
-            trade_mode = sym.get("trade_mode")
-            # MT5: 0=disabled, 3=close-only. Existing positions are added below.
-            if not name or trade_mode is None or int(trade_mode) in (0, 3):
+            raw_trade_mode = sym.get("trade_mode")
+            # MT5: 0=disabled, 1=long-only, 2=short-only, 3=close-only, 4=full.
+            if not name or raw_trade_mode is None:
+                continue
+            trade_mode = int(raw_trade_mode)
+            if trade_mode in (0, 3):
                 continue
             if allow_list and name not in allow_list:
                 continue
             tradeable.append(name)
+            trade_modes[name] = trade_mode
 
         universe = sorted(set(tradeable))
         symbol_limit = scan_cfg.get("symbol_limit")
@@ -164,8 +169,13 @@ def scan_market_opportunities(
                     name, timeframe, count=bars, start_pos=1, ensure_select=True
                 )
                 setup = evaluate_bb_rsi2_setup(rates, **strategy_args)
-                if setup.get("status") == "CONFIRMED" and setup.get("action") in ("BUY", "SELL"):
-                    candidates.append(name)
+                action = setup.get("action")
+                if setup.get("status") != "CONFIRMED" or action not in ("BUY", "SELL"):
+                    continue
+                mode = trade_modes.get(name)
+                if (mode == 1 and action == "SELL") or (mode == 2 and action == "BUY"):
+                    continue
+                candidates.append(name)
             except Exception as exc:  # noqa: BLE001
                 data_errors += 1
                 logger.debug("[SCANNER] Skipping %s: %s", name, exc)

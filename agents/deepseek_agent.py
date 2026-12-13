@@ -26,6 +26,7 @@ class DeepSeekAgent(BaseAgent):
         top_p: float = 0.95,
         max_tokens: int = 8192,
         thinking: bool = True,
+        reasoning_effort: str | None = None,
         stream: bool = True,
         repair_enabled: bool = True,
         repair_max_chars: int = 8000,
@@ -33,6 +34,7 @@ class DeepSeekAgent(BaseAgent):
         repair_top_p: float = 1.0,
         repair_max_tokens: int = 2048,
         repair_thinking: bool = False,
+        repair_reasoning_effort: str | None = None,
         repair_stream: bool = False,
         tool_config: Dict[str, Any] | None = None,
         mt5_config: Dict[str, Any] | None = None,
@@ -84,14 +86,20 @@ class DeepSeekAgent(BaseAgent):
         max_tokens: int,
         thinking: bool,
         stream: bool,
+        reasoning_effort: str | None = None,
     ) -> Any:
+        extra_body = (
+            {"reasoning_effort": reasoning_effort}
+            if reasoning_effort
+            else {"chat_template_kwargs": {"thinking": thinking}}
+        )
         return self.client.chat.completions.create(
             model=self.model,
             messages=messages,
             temperature=temperature,
             top_p=top_p,
             max_tokens=max_tokens,
-            extra_body={"chat_template_kwargs": {"thinking": thinking}},
+            extra_body=extra_body,
             stream=stream,
         )
 
@@ -116,6 +124,7 @@ class DeepSeekAgent(BaseAgent):
             max_tokens=self.repair_max_tokens,
             thinking=self.repair_thinking,
             stream=self.repair_stream,
+            reasoning_effort=self.repair_reasoning_effort,
         )
         if self.repair_stream:
             return self._collect_stream(response)
@@ -138,6 +147,7 @@ class DeepSeekAgent(BaseAgent):
                 max_tokens=self.max_tokens,
                 thinking=self.thinking,
                 stream=self.stream,
+                reasoning_effort=self.reasoning_effort,
             )
             output = (
                 self._collect_stream(response)

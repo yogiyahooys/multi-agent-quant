@@ -104,6 +104,7 @@ class DeepSeekClient:
                 "max_tokens": max_tokens,
                 "stream": stream,
                 "thinking": thinking,
+                "reasoning_effort": defaults.get("reasoning_effort"),
             },
         )
 
@@ -124,9 +125,12 @@ class DeepSeekClient:
         stream = bool(defaults.get("stream", False))
         thinking = bool(defaults.get("thinking", False))
 
-        extra_body = None
-        if thinking:
-            extra_body = {"chat_template_kwargs": {"thinking": True}}
+        reasoning_effort = defaults.get("reasoning_effort")
+        extra_body = (
+            {"reasoning_effort": reasoning_effort}
+            if reasoning_effort
+            else ({"chat_template_kwargs": {"thinking": True}} if thinking else None)
+        )
 
         response = self._client.chat.completions.create(
             model=self._model,

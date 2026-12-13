@@ -7,7 +7,7 @@ from typing import Any, Iterable, List
 from agents.base_agent import AgentConfig, BaseAgent
 from agents.cli_agent import CLICompletionAgent
 from agents.deepseek_agent import DeepSeekAgent
-from agents.prompt_loader import load_output_schema, load_system_prompt
+from agents.prompt_loader import load_output_schema, load_role_prompt, load_system_prompt
 from tools.config_loader import load_yaml
 
 
@@ -44,11 +44,12 @@ def load_agents(config_dir: Path) -> list[BaseAgent]:
         response_json_field = cfg.get("response_json_field", cli_defaults.get("response_json_field"))
         model_name = cfg.get("model", name)
         agent_cfg = AgentConfig(name=name, model=model_name)
+        specialist_prompt = f"{system_prompt}\\n\\n{load_role_prompt(name)}"
         agents.append(
             CLICompletionAgent(
                 config=agent_cfg,
                 schema=schema,
-                system_prompt=system_prompt,
+                system_prompt=specialist_prompt,
                 command=command,
                 args=args,
                 timeout_seconds=timeout,
@@ -64,11 +65,12 @@ def load_agents(config_dir: Path) -> list[BaseAgent]:
         defaults = deepseek_cfg.get("request_defaults", {})
         repair_cfg = deepseek_cfg.get("repair", {})
         agent_cfg = AgentConfig(name="deepseek", model=api_cfg.get("model", "deepseek"))
+        specialist_prompt = f"{system_prompt}\\n\\n{load_role_prompt('deepseek')}"
         agents.append(
             DeepSeekAgent(
                 config=agent_cfg,
                 schema=schema,
-                system_prompt=system_prompt,
+                system_prompt=specialist_prompt,
                 base_url=api_cfg.get("base_url", ""),
                 api_key_env=api_cfg.get("api_key_env", ""),
                 temperature=defaults.get("temperature", 1.0),

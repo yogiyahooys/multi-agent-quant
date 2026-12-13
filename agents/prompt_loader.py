@@ -15,3 +15,12 @@ def load_system_prompt() -> str:
 def load_output_schema() -> dict:
     path = PROMPTS_DIR / "output_schema.json"
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+
+def load_role_prompt(role: str) -> str:
+    """Load the specialist instructions for one research analyst."""
+    path = PROMPTS_DIR / "roles" / f"{role}.md"
+    if not path.is_file():
+        raise FileNotFoundError(f"Missing role prompt for {role}: {path}")
+    return path.read_text(encoding="utf-8").strip()

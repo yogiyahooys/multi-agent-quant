@@ -124,6 +124,16 @@ This starts a continuous loop that:
 .\.venv\Scripts\python scripts\run_loop.py --timeframe M15
 ```
 
+### Export MT5 History
+
+On the Windows laptop where MT5 is installed and logged into the demo account:
+
+```powershell
+.\\.venv\\Scripts\\python scripts\\export_mt5_history.py --symbol XAUUSDm --timeframe M15 --days 365
+```
+
+Replace `XAUUSDm` with the exact gold symbol shown by your broker. The script saves the CSV under `data/history/`.
+
 ### Historical BB + RSI(2) Backtest (CSV)
 
 Export historical MT5 candles to CSV with these columns:

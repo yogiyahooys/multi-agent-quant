@@ -6,7 +6,7 @@ from typing import Any, Dict, Iterable, List, Optional
 
 from tools import mt5_tools
 from tools import indicators
-from strategies.bb_rsi2 import evaluate_bb_rsi2_setup
+from strategies.bb_rsi2 import evaluate_bb_rsi2_exit, evaluate_bb_rsi2_setup
 
 RATE_FIELDS = ("time", "open", "high", "low", "close", "tick_volume")
 
@@ -107,11 +107,33 @@ def build_snapshot(
 
     strategy_cfg = strategy_config or {}
     if strategy_cfg.get("enabled", False):
-        snapshot["strategy_setups"] = {
-            "bb_rsi2": evaluate_bb_rsi2_setup(rates, **{
-                key: value for key, value in strategy_cfg.items() if key != "enabled"
-            })
+        strategy_args = {
+            key: value for key, value in strategy_cfg.items()
+            if key != "enabled"
         }
+        snapshot["strategy_setups"] = {
+            "bb_rsi2": evaluate_bb_rsi2_setup(rates, **strategy_args),
+            "open_position_tp1_hints": [],
+        }
+        for position in positions or []:
+            if position.get("symbol") != symbol:
+                continue
+            position_type = position.get("type")
+            side = "long" if position_type == 0 else "short" if position_type == 1 else None
+            if side is None:
+                continue
+            exit_hint = evaluate_bb_rsi2_exit(
+                rates,
+                side=side,
+                rsi_period=int(strategy_cfg.get("rsi_period", 2)),
+                short_take_profit_level=float(strategy_cfg.get("oversold", 35)),
+                long_take_profit_level=float(strategy_cfg.get("overbought", 65)),
+            )
+            snapshot["strategy_setups"]["open_position_tp1_hints"].append({
+                "ticket": position.get("ticket"),
+                "side": side,
+                **exit_hint,
+            })
 
     if include_universe:
         symbol_universe = _build_symbol_universe(symbol, universe, universe_limit)

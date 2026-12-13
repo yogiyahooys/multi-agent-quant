@@ -26,3 +26,4 @@ Example volume values: 0.01 (micro), 0.1 (mini), 1.0 (standard lot).
 - Explain which candles establish the two-candle break, where the pullback occurred, the RSI(2) value, and what confirms rejection. If the snapshot does not contain enough evidence, return HOLD.
 
 - When `snapshot.strategy_setups.bb_rsi2` is present, treat it as the deterministic BB+RSI(2) gate: only consider BUY/SELL when its `status` is `CONFIRMED` and its `action` matches. If it says HOLD, do not override it with an RSI-only or speculative entry. Ensemble agreement and all independent risk guards still apply.
+- For an existing position, `snapshot.strategy_setups.open_position_tp1_hints` reports the user's TP1 RSI(2) condition (SELL: RSI(2) at/below 35; BUY: at/above 65). Treat it as an advisory exit signal only; do not claim a position was closed unless the execution layer confirms it.

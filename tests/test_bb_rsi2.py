@@ -59,3 +59,30 @@ def test_rejection_wick_without_next_candle_confirmation_is_hold() -> None:
 
     assert result["status"] == "NO_SETUP"
     assert result["action"] == "HOLD"
+
+
+
+def test_short_tp1_hint_uses_rsi2_at_or_below_35() -> None:
+    from strategies.bb_rsi2 import evaluate_bb_rsi2_exit
+
+    rates = [
+        {"open": 100 - i, "high": 101 - i, "low": 98 - i, "close": 100 - i}
+        for i in range(20)
+    ]
+    result = evaluate_bb_rsi2_exit(rates, "SELL")
+
+    assert result["should_take_profit"] is True
+    assert result["status"] == "TP1_REACHED"
+
+
+def test_long_tp1_hint_uses_rsi2_at_or_above_65() -> None:
+    from strategies.bb_rsi2 import evaluate_bb_rsi2_exit
+
+    rates = [
+        {"open": 100 + i, "high": 102 + i, "low": 99 + i, "close": 101 + i}
+        for i in range(20)
+    ]
+    result = evaluate_bb_rsi2_exit(rates, "BUY")
+
+    assert result["should_take_profit"] is True
+    assert result["status"] == "TP1_REACHED"

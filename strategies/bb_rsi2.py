@@ -152,3 +152,42 @@ def evaluate_bb_rsi2_setup(
     return {**hold, "rsi2_at_pullback": round(rsi2, 2), "bollinger": bands}
 
 
+
+
+
+def evaluate_bb_rsi2_exit(
+    rates: List[Dict[str, Any]],
+    side: str,
+    rsi_period: int = 2,
+    short_take_profit_level: float = 35.0,
+    long_take_profit_level: float = 65.0,
+) -> Dict[str, Any]:
+    """Return an advisory TP1 condition; this function never closes a position."""
+    closes = [_number(rate, "close") for rate in rates]
+    if any(value is None for value in closes):
+        return {"should_take_profit": False, "status": "UNAVAILABLE", "reason": "Candle data is incomplete."}
+    rsi2 = calculate_rsi(closes, rsi_period)  # type: ignore[arg-type]
+    if rsi2 is None:
+        return {"should_take_profit": False, "status": "UNAVAILABLE", "reason": "Not enough history for RSI(2)."}
+
+    normalized_side = side.strip().lower()
+    if normalized_side in ("sell", "short"):
+        hit = rsi2 <= short_take_profit_level
+        target = short_take_profit_level
+    elif normalized_side in ("buy", "long"):
+        hit = rsi2 >= long_take_profit_level
+        target = long_take_profit_level
+    else:
+        return {"should_take_profit": False, "status": "UNAVAILABLE", "reason": "Position side must be BUY/SELL or long/short."}
+
+    return {
+        "should_take_profit": hit,
+        "status": "TP1_REACHED" if hit else "HOLD_POSITION",
+        "rsi2": round(rsi2, 2),
+        "target_level": target,
+        "reason": (
+            "RSI(2) reached the configured TP1 level."
+            if hit
+            else "RSI(2) has not reached the configured TP1 level."
+        ),
+    }

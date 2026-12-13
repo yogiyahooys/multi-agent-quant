@@ -54,7 +54,7 @@ from tools.external_plugins import collect_external_data
 
 DEFAULT_RESEARCH_AGENTS = ["gpt", "claude", "gemini", "deepseek"]
 DEFAULT_INTERVAL_MINUTES = 15
-DEFAULT_TIMEFRAME = "M5"
+DEFAULT_TIMEFRAME = "M15"
 DEFAULT_BARS = 100
 
 

@@ -376,3 +376,16 @@ MIT
 ## Disclaimer
 
 This software is for **educational and research purposes only**. It is designed to operate on **demo accounts** and should not be used for live trading with real money. The authors are not responsible for any financial losses. Past performance of any trading system is not indicative of future results.
+
+
+### Public Reference Market Data (No MT5 Required)
+
+The repository also includes an optional public reference-data fetcher for research when the Windows MT5 terminal is not available:
+
+```powershell
+.\\.venv\\Scripts\\python scripts\\fetch_public_market_data.py --symbol XAUUSD=X --interval 15m --range 5d
+```
+
+It writes CSV and JSON under `data/public/` by default. The default Yahoo Finance symbol `XAUUSD=X` is a public spot-price reference; availability and symbol mapping may change. Use `--symbol` to select another Yahoo Finance instrument.
+
+**Important limitations:** this uses Yahoo Finance's unofficial chart endpoint. Data may be delayed, aggregated, unavailable, or different from the user's broker symbol, spread, and candles. The fetcher excludes the still-forming candle by default. It is not a guaranteed real-time feed, not an MT5 connection, and cannot place orders. Use broker-exported MT5 history for strategy validation and broker-specific execution decisions.

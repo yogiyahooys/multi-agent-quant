@@ -1,0 +1,70 @@
+name: Fetch public market data
+
+on:
+  workflow_dispatch:
+    inputs:
+      symbol:
+        description: "Yahoo Finance symbol (spot gold default)"
+        required: true
+        default: "XAUUSD=X"
+        type: string
+      interval:
+        description: "Candle interval"
+        required: true
+        default: "15m"
+        type: choice
+        options:
+          - 5m
+          - 15m
+          - 30m
+          - 60m
+      period:
+        description: "History range"
+        required: true
+        default: "5d"
+        type: choice
+        options:
+          - 1d
+          - 5d
+          - 1mo
+          - 3mo
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Fetch candles and calculate BB/RSI(2)
+        run: |
+          python scripts/fetch_public_market_data.py \
+            --symbol "${{ inputs.symbol }}" \
+            --interval "${{ inputs.interval }}" \
+            --range "${{ inputs.period }}" \
+            --output data/public
+
+      - name: Upload candle and analysis files
+        uses: actions/upload-artifact@v4
+        with:
+          name: market-data-${{ inputs.symbol }}-${{ inputs.interval }}
+          path: |
+            data/public/*.csv
+            data/public/*.json
+          if-no-files-found: error
+          retention-days: 7

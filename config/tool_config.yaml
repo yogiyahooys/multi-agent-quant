@@ -17,6 +17,7 @@ snapshot:
   indicators:
     sma_periods: [20, 50]
     rsi_period: 14
+    rsi_periods: [2, 14]
     atr_period: 14
     adx_period: 14
     bollinger:
@@ -29,7 +30,7 @@ scan:
   interval_minutes: 15
   include_open_positions: true
   symbols: []
-  symbol_limit: null
+  symbol_limit: null  # null = scan every tradeable symbol; set an integer to cap explicitly
 
 external_data:
   enabled: false

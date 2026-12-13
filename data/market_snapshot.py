@@ -60,7 +60,8 @@ def build_snapshot(
 ) -> dict:
     account = mt5_tools.get_account_info()
     symbol_info = mt5_tools.get_symbol_info(symbol)
-    rates = mt5_tools.get_rates(symbol, timeframe, count=bars)
+    # start_pos=1 excludes MT5's still-forming candle to avoid repainting signals.
+    rates = mt5_tools.get_rates(symbol, timeframe, count=bars, start_pos=1)
 
     snapshot: Dict[str, Any] = {
         "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),

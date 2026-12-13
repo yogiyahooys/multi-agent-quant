@@ -16,3 +16,11 @@ CRITICAL RULES:
   setup summary, and why SL/TP are placed where they are.
 
 Example volume values: 0.01 (micro), 0.1 (mini), 1.0 (standard lot).
+
+
+## Required BB + RSI(2) setup (M15 strategy reference)
+- Read RSI(2) from `snapshot.indicators.rsi_by_period["2"]`; RSI(2) levels 65/35 are context, NEVER standalone entry signals.
+- SHORT: require an upward move / resistance or upper Bollinger context; a bearish candle must break the structure of the previous two bullish candles. Then wait for a pullback that brings RSI(2) back near/above 65, followed by a clear bearish rejection. Do not short merely because RSI(2) is above 65.
+- LONG: the inverse structure; a bullish candle breaks the previous two bearish candles, then wait for a pullback that brings RSI(2) near/below 35 and a clear bullish rejection. Do not buy merely because RSI(2) is below 35.
+- If the break, pullback, and rejection sequence is incomplete or ambiguous, return HOLD. Prefer a closed-candle confirmation; do not treat the currently forming candle as a signal.
+- Explain which candles establish the two-candle break, where the pullback occurred, the RSI(2) value, and what confirms rejection. If the snapshot does not contain enough evidence, return HOLD.

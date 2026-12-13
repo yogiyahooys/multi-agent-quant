@@ -13,7 +13,6 @@ import argparse
 import json
 import logging
 import math
-import re
 import sys
 import time
 from datetime import datetime, timedelta, timezone
@@ -57,7 +56,6 @@ DEFAULT_RESEARCH_AGENTS = ["gpt", "claude", "gemini", "deepseek"]
 DEFAULT_INTERVAL_MINUTES = 15
 DEFAULT_TIMEFRAME = "M5"
 DEFAULT_BARS = 100
-MAX_SYMBOLS_PER_SCAN = 20  # Limit symbols per cycle to manage API costs
 
 
 def parse_args() -> argparse.Namespace:
@@ -92,12 +90,21 @@ def parse_args() -> argparse.Namespace:
 # MARKET SCANNER
 # =============================================================================
 
-def scan_market_opportunities(mt5_cfg: Dict, logger: logging.Logger) -> List[str]:
+def scan_market_opportunities(
+    mt5_cfg: Dict,
+    logger: logging.Logger,
+    scan_cfg: Optional[Dict[str, Any]] = None,
+) -> List[str]:
     """
-    Scan all available symbols and return top opportunities.
-    A real hedge fund would have sophisticated screening here.
+    Return every MT5 symbol that permits opening a new position.
+
+    Hidden Market Watch symbols and broker suffixes are intentionally retained:
+    symbol_select() is performed by the MT5 data layer when rates are requested.
+    Optional allow-list and symbol_limit settings are explicit operator controls,
+    not implicit forex-only filters.
     """
-    logger.info("[SCANNER] Scanning market for opportunities...")
+    scan_cfg = scan_cfg or {}
+    logger.info("[SCANNER] Enumerating the complete MT5 symbol universe...")
 
     mt5_connection.initialize(
         terminal_path=mt5_cfg.get("terminal_path"),
@@ -112,43 +119,33 @@ def scan_market_opportunities(mt5_cfg: Dict, logger: logging.Logger) -> List[str
         logger.warning("[SCANNER] No symbols available")
         return []
 
-    # Filter for tradeable symbols with reasonable spreads
-    tradeable = []
+    allow_list = {str(name) for name in (scan_cfg.get("symbols") or [])}
+    tradeable: List[str] = []
+    skipped = 0
     for sym in all_symbols:
-        # Basic filters
-        if not sym.get("visible", False):
+        name = str(sym.get("name") or "").strip()
+        trade_mode = sym.get("trade_mode")
+        # MT5: 0=disabled, 3=close-only. Neither can open a new position.
+        if not name or trade_mode is None or int(trade_mode) in (0, 3):
+            skipped += 1
             continue
-        if sym.get("trade_mode", 0) == 0:  # TRADE_MODE_DISABLED
+        if allow_list and name not in allow_list:
             continue
+        tradeable.append(name)
 
-        name = sym.get("name", "")
+    # Stable order makes scans and logs reproducible. Do not silently cap the
+    # universe: symbol_limit is an explicit, optional configuration setting.
+    selected = sorted(set(tradeable))
+    symbol_limit = scan_cfg.get("symbol_limit")
+    if symbol_limit is not None:
+        selected = selected[: max(0, int(symbol_limit))]
 
-        # Skip special contract variants (e.g., EURUSD99, GBPUSD.i)
-        if re.search(r'\d{2}$', name) or '.' in name or '#' in name:
-            continue
-
-        # Prefer forex majors and popular instruments
-        spread = sym.get("spread", 999)
-
-        # Priority scoring
-        score = 0
-        if any(major in name for major in ["EURUSD", "GBPUSD", "USDJPY", "USDCHF"]):
-            score += 100
-        if any(minor in name for minor in ["AUDUSD", "NZDUSD", "USDCAD", "EURJPY", "GBPJPY"]):
-            score += 50
-        if spread < 30:
-            score += 30
-        if spread < 10:
-            score += 20
-
-        if score > 0:
-            tradeable.append((name, score, spread))
-
-    # Sort by score and take top symbols
-    tradeable.sort(key=lambda x: (-x[1], x[2]))
-    selected = [t[0] for t in tradeable[:MAX_SYMBOLS_PER_SCAN]]
-
-    logger.info("[SCANNER] Selected %d symbols: %s", len(selected), selected[:5])
+    logger.info(
+        "[SCANNER] %d tradable symbols selected from %d MT5 symbols (%d disabled/close-only)",
+        len(selected),
+        len(all_symbols),
+        skipped,
+    )
     return selected
 
 
@@ -175,7 +172,11 @@ def run_research_department(
     if not agents:
         return {"error": "No research agents available", "signals": []}
 
-    # Get market snapshot
+    # Load snapshot/indicator settings once so every analyst receives the same data.
+    tool_cfg = load_yaml(config_dir / "tool_config.yaml")
+    snapshot_cfg = tool_cfg.get("snapshot", {})
+
+    # Get market snapshot (closed candles only; the forming candle is excluded).
     mt5_connection.initialize(
         terminal_path=mt5_cfg.get("terminal_path"),
         timeout_seconds=mt5_cfg.get("initialize_timeout_seconds", 30),
@@ -190,6 +191,8 @@ def run_research_department(
             include_positions=True,
             positions=positions,
             orders=orders,
+            include_indicators=True,
+            indicator_config=snapshot_cfg.get("indicators", {}),
         )
     finally:
         mt5_connection.shutdown()
@@ -200,7 +203,6 @@ def run_research_department(
     active_analysts = []
     vacation_analysts = []
 
-    tool_cfg = load_yaml(config_dir / "tool_config.yaml")
     external_cfg = tool_cfg.get("external_data", {})
     audit_cfg = tool_cfg.get("audit", {})
     audit_enabled = audit_cfg.get("enabled", False)
@@ -503,7 +505,7 @@ def main() -> None:
             logger.info("=" * 70)
 
             # Step 1: Scan market for opportunities
-            symbols = scan_market_opportunities(mt5_cfg, logger)
+            symbols = scan_market_opportunities(mt5_cfg, logger, tool_cfg.get("scan", {}))
 
             if not symbols:
                 logger.warning("No tradeable symbols found. Waiting for next cycle.")

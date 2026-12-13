@@ -20,20 +20,31 @@ def calculate_sma(values: Iterable[Any], period: int) -> Optional[float]:
 
 
 def calculate_rsi(values: Iterable[Any], period: int) -> Optional[float]:
+    """Calculate Wilder's RSI (RMA smoothing), matching standard charting RSI."""
     if period <= 0:
         return None
     series = _as_floats(values)
     if len(series) <= period:
         return None
+
     deltas = np.diff(series)
     gains = np.where(deltas > 0, deltas, 0.0)
     losses = np.where(deltas < 0, -deltas, 0.0)
     if len(gains) < period:
         return None
-    avg_gain = gains[-period:].mean()
-    avg_loss = losses[-period:].mean()
-    if avg_loss == 0:
+
+    avg_gain = float(gains[:period].mean())
+    avg_loss = float(losses[:period].mean())
+    for gain, loss in zip(gains[period:], losses[period:]):
+        avg_gain = ((avg_gain * (period - 1)) + float(gain)) / period
+        avg_loss = ((avg_loss * (period - 1)) + float(loss)) / period
+
+    if avg_gain == 0.0 and avg_loss == 0.0:
+        return 50.0
+    if avg_loss == 0.0:
         return 100.0
+    if avg_gain == 0.0:
+        return 0.0
     rs = avg_gain / avg_loss
     return float(100 - (100 / (1 + rs)))
 
@@ -218,6 +229,17 @@ def compute_indicators(
         rsi_value = calculate_rsi(closes, int(rsi_period))
         if rsi_value is not None:
             indicators["rsi"] = rsi_value
+
+    # Keep the legacy single RSI field and additionally expose requested periods.
+    rsi_periods = config.get("rsi_periods") or []
+    if rsi_periods:
+        rsi_values: Dict[str, float] = {}
+        for period in rsi_periods:
+            value = calculate_rsi(closes, int(period))
+            if value is not None:
+                rsi_values[str(period)] = value
+        if rsi_values:
+            indicators["rsi_by_period"] = rsi_values
 
     atr_period = config.get("atr_period")
     if atr_period is not None:

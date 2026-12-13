@@ -99,3 +99,46 @@ def test_shipped_risk_config_enforces_guards():
     risk_cfg = yaml.safe_load((REPO_ROOT / "config" / "risk_config.yaml").read_text())
     assert risk_cfg["enforcement"]["enabled"] is True
     assert risk_cfg["account_level"]["max_drawdown"] == 0.5
+
+
+
+def test_scanner_keeps_hidden_symbols_and_broker_suffixes(run_loop, monkeypatch):
+    monkeypatch.setattr(run_loop.mt5_connection, "initialize", lambda **kwargs: None)
+    monkeypatch.setattr(run_loop.mt5_connection, "shutdown", lambda: None)
+    monkeypatch.setattr(
+        run_loop,
+        "get_symbols",
+        lambda: [
+            {"name": "XAUUSDm", "visible": False, "trade_mode": 4, "spread": 900},
+            {"name": "EURUSD.a", "visible": True, "trade_mode": 4, "spread": 999},
+            {"name": "BTCUSD#", "visible": False, "trade_mode": 2, "spread": 500},
+            {"name": "DISABLED", "visible": True, "trade_mode": 0, "spread": 1},
+            {"name": "CLOSEONLY", "visible": True, "trade_mode": 3, "spread": 1},
+        ],
+    )
+
+    selected = run_loop.scan_market_opportunities({}, logging.getLogger("scanner-test"))
+
+    assert selected == ["BTCUSD#", "EURUSD.a", "XAUUSDm"]
+
+
+def test_scanner_optional_allow_list_and_limit(run_loop, monkeypatch):
+    monkeypatch.setattr(run_loop.mt5_connection, "initialize", lambda **kwargs: None)
+    monkeypatch.setattr(run_loop.mt5_connection, "shutdown", lambda: None)
+    monkeypatch.setattr(
+        run_loop,
+        "get_symbols",
+        lambda: [
+            {"name": "XAUUSDm", "trade_mode": 4},
+            {"name": "EURUSD.a", "trade_mode": 4},
+            {"name": "BTCUSD#", "trade_mode": 4},
+        ],
+    )
+
+    selected = run_loop.scan_market_opportunities(
+        {},
+        logging.getLogger("scanner-test"),
+        {"symbols": ["XAUUSDm", "BTCUSD#"], "symbol_limit": 1},
+    )
+
+    assert selected == ["BTCUSD#"]

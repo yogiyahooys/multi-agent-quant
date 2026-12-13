@@ -1,4 +1,4 @@
-"""Fetch public reference XAUUSD candles and save them as CSV/JSON."""
+"""Fetch public reference XAUUSD candles and save them with BB/RSI(2) analysis."""
 from __future__ import annotations
 
 import argparse
@@ -6,6 +6,8 @@ import csv
 import json
 from pathlib import Path
 
+from strategies.bb_rsi2 import evaluate_bb_rsi2_setup
+from tools.indicators import calculate_bollinger, calculate_rsi
 from data.public_market_data import fetch_yahoo_chart
 
 
@@ -22,6 +24,17 @@ def main() -> None:
     candles = result["candles"]
     if not candles:
         raise SystemExit("No completed candles returned. Check the symbol, interval, or market session.")
+
+    closes = [row["close"] for row in candles]
+    bands = calculate_bollinger(closes, 20, 2.0)
+    rsi2 = calculate_rsi(closes, 2)
+    strategy_setup = evaluate_bb_rsi2_setup(candles)
+    result["analysis"] = {
+        "bollinger_20_2": bands,
+        "rsi_2": round(rsi2, 4) if rsi2 is not None else None,
+        "strategy_setup": strategy_setup,
+        "note": "A setup is only a research signal; public reference candles may differ from broker candles.",
+    }
 
     root = Path(__file__).resolve().parents[1]
     output = Path(args.output) if args.output else root / "data" / "public" / f"{args.symbol.replace('=', '_')}_{args.interval}.csv"
@@ -41,10 +54,11 @@ def main() -> None:
         "interval": result["interval"],
         "completed_candles": len(candles),
         "latest_candle": candles[-1],
+        "analysis": result["analysis"],
         "csv": str(output),
         "json": str(report_path),
         "warning": "Reference data only; not a broker feed and not guaranteed real-time.",
-    }, indent=2))
+    }, indent=2, allow_nan=False))
 
 
 if __name__ == "__main__":

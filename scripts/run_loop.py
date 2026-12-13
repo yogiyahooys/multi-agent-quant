@@ -193,6 +193,7 @@ def run_research_department(
             orders=orders,
             include_indicators=True,
             indicator_config=snapshot_cfg.get("indicators", {}),
+            strategy_config=snapshot_cfg.get("bb_rsi2", {}),
         )
     finally:
         mt5_connection.shutdown()

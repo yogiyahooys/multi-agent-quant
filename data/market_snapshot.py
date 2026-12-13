@@ -6,6 +6,7 @@ from typing import Any, Dict, Iterable, List, Optional
 
 from tools import mt5_tools
 from tools import indicators
+from strategies.bb_rsi2 import evaluate_bb_rsi2_setup
 
 RATE_FIELDS = ("time", "open", "high", "low", "close", "tick_volume")
 
@@ -57,6 +58,7 @@ def build_snapshot(
     include_orders: bool = False,
     include_indicators: bool = False,
     indicator_config: Optional[Dict[str, Any]] = None,
+    strategy_config: Optional[Dict[str, Any]] = None,
 ) -> dict:
     account = mt5_tools.get_account_info()
     symbol_info = mt5_tools.get_symbol_info(symbol)
@@ -102,6 +104,14 @@ def build_snapshot(
         snapshot["indicators"] = indicators.compute_indicators(
             rates, indicator_config
         )
+
+    strategy_cfg = strategy_config or {}
+    if strategy_cfg.get("enabled", False):
+        snapshot["strategy_setups"] = {
+            "bb_rsi2": evaluate_bb_rsi2_setup(rates, **{
+                key: value for key, value in strategy_cfg.items() if key != "enabled"
+            })
+        }
 
     if include_universe:
         symbol_universe = _build_symbol_universe(symbol, universe, universe_limit)

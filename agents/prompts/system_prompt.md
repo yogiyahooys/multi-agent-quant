@@ -24,3 +24,5 @@ Example volume values: 0.01 (micro), 0.1 (mini), 1.0 (standard lot).
 - LONG: the inverse structure; a bullish candle breaks the previous two bearish candles, then wait for a pullback that brings RSI(2) near/below 35 and a clear bullish rejection. Do not buy merely because RSI(2) is below 35.
 - If the break, pullback, and rejection sequence is incomplete or ambiguous, return HOLD. Prefer a closed-candle confirmation; do not treat the currently forming candle as a signal.
 - Explain which candles establish the two-candle break, where the pullback occurred, the RSI(2) value, and what confirms rejection. If the snapshot does not contain enough evidence, return HOLD.
+
+- When `snapshot.strategy_setups.bb_rsi2` is present, treat it as the deterministic BB+RSI(2) gate: only consider BUY/SELL when its `status` is `CONFIRMED` and its `action` matches. If it says HOLD, do not override it with an RSI-only or speculative entry. Ensemble agreement and all independent risk guards still apply.

@@ -23,6 +23,13 @@ snapshot:
     bollinger:
       period: 20
       stddev: 2
+  bb_rsi2:
+    enabled: true
+    rsi_period: 2
+    bollinger_period: 20
+    bollinger_stddev: 2.0
+    overbought: 65
+    oversold: 35
   symbol_universe: []
   symbol_limit: 999
 

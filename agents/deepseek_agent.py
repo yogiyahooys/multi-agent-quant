@@ -48,6 +48,7 @@ class DeepSeekAgent(BaseAgent):
         self.top_p = top_p
         self.max_tokens = max_tokens
         self.thinking = thinking
+        self.reasoning_effort = reasoning_effort
         self.stream = stream
         self.repair_enabled = repair_enabled
         self.repair_max_chars = repair_max_chars
@@ -55,6 +56,7 @@ class DeepSeekAgent(BaseAgent):
         self.repair_top_p = repair_top_p
         self.repair_max_tokens = repair_max_tokens
         self.repair_thinking = repair_thinking
+        self.repair_reasoning_effort = repair_reasoning_effort
         self.repair_stream = repair_stream
         self.last_reasoning = ""
         self.last_raw_response = ""

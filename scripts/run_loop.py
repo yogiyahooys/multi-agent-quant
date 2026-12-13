@@ -553,7 +553,7 @@ def main() -> None:
             )
 
             if not symbols:
-                logger.warning("No tradeable symbols found. Waiting for next cycle.")
+                logger.info("No confirmed BB+RSI(2) setups or open positions to process. Waiting for next cycle.")
             else:
                 # Step 2: For each symbol, run full pipeline
                 for symbol in symbols:

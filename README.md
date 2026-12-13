@@ -66,7 +66,7 @@ Research agents focus purely on market direction without needing to know contrac
 ## Installation
 
 ```bash
-git clone https://github.com/Caesarcph/multi-agent-quant.git
+git clone https://github.com/yogiyahooys/multi-agent-quant.git
 cd multi-agent-quant
 
 python -m venv .venv
@@ -76,7 +76,7 @@ python -m venv .venv
 ### Environment Variables
 
 ```bash
-# DeepSeek V3.2 via NVIDIA endpoint (required)
+# DeepSeek V4 Flash via NVIDIA endpoint (required)
 setx NVIDIA_API_KEY "<your-nvidia-api-key>"
 ```
 
@@ -123,6 +123,29 @@ This starts a continuous loop that:
 # Specify analysis timeframe
 .\.venv\Scripts\python scripts\run_loop.py --timeframe M15
 ```
+
+### Historical BB + RSI(2) Backtest (CSV)
+
+Export historical MT5 candles to CSV with these columns:
+
+```csv
+time,open,high,low,close
+2026-01-01T00:00:00Z,1.1000,1.1010,1.0990,1.1005
+```
+
+Run the deterministic strategy backtest:
+
+```powershell
+.\\.venv\\Scripts\\python scripts\\backtest_bb_rsi2.py --input data\\EURUSD_M15.csv --output reports\\validation\\EURUSD_M15.json
+```
+
+Optional execution-cost assumptions can be supplied as price units:
+
+```powershell
+.\\.venv\\Scripts\\python scripts\\backtest_bb_rsi2.py --input data\\XAUUSD_M15.csv --spread-price 0.20 --slippage-price 0.05 --max-holding-bars 96
+```
+
+The report uses R-multiples and includes the assumptions used. It does not guess broker contract size, tick value, commission, or swap. A backtest is a research tool, not proof of future profitability. Keep the system in dry-run/demo mode until a broker-specific cost model, out-of-sample validation, and forward demo test have passed.
 
 ### Other Scripts
 

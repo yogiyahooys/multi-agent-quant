@@ -46,7 +46,7 @@ def _metrics(trades: List[Dict[str, Any]]) -> Dict[str, Any]:
     return {
         "trade_count": count,
         "win_rate": len(wins) / count if count else 0.0,
-        "profit_factor": gross_profit / gross_loss if gross_loss else (float("inf") if gross_profit else 0.0),
+        "profit_factor": gross_profit / gross_loss if gross_loss else (None if gross_profit else 0.0),
         "net_r": sum(rs),
         "average_r": sum(rs) / count if count else 0.0,
         "expectancy_r": sum(rs) / count if count else 0.0,
@@ -92,7 +92,7 @@ def run_bb_rsi2_backtest(
                 # Conservative gap handling: if the bar opens beyond the stop, use its open.
                 raw_exit = max(stop, candle["open"]) if side == "SELL" else min(stop, candle["open"])
                 exit_price = raw_exit + slippage_price if side == "SELL" else raw_exit - slippage_price
-                _finish_trade(trades, position, exit_price, index, "stop_loss")
+                _finish_trade(trades, position, exit_price, index, "stop_loss", rates[index].get("time"))
                 position = None
                 continue
 
@@ -107,13 +107,13 @@ def run_bb_rsi2_backtest(
             if exit_hint.get("should_take_profit"):
                 raw_exit = candle["close"]
                 exit_price = raw_exit + spread_price / 2 + slippage_price if side == "SELL" else raw_exit - spread_price / 2 - slippage_price
-                _finish_trade(trades, position, exit_price, index, "rsi2_tp1")
+                _finish_trade(trades, position, exit_price, index, "rsi2_tp1", rates[index].get("time"))
                 position = None
                 continue
             if held >= max_holding_bars:
                 raw_exit = candle["close"]
                 exit_price = raw_exit + spread_price / 2 + slippage_price if side == "SELL" else raw_exit - spread_price / 2 - slippage_price
-                _finish_trade(trades, position, exit_price, index, "max_holding_bars")
+                _finish_trade(trades, position, exit_price, index, "max_holding_bars", rates[index].get("time"))
                 position = None
                 continue
 
@@ -137,7 +137,7 @@ def run_bb_rsi2_backtest(
         stop = float(setup.get("invalidation_level", 0.0))
         next_open = float(candles[index + 1]["open"])
         entry = next_open + spread_price / 2 + slippage_price if side == "BUY" else next_open - spread_price / 2 - slippage_price
-        risk_distance = stop - entry if side == "BUY" else entry - stop
+        risk_distance = entry - stop if side == "BUY" else stop - entry
         if risk_distance <= 0:
             continue
         position = {
@@ -155,7 +155,7 @@ def run_bb_rsi2_backtest(
         last_close = candles[last_index]["close"]
         side = position["side"]
         exit_price = last_close + spread_price / 2 + slippage_price if side == "SELL" else last_close - spread_price / 2 - slippage_price
-        _finish_trade(trades, position, exit_price, last_index, "end_of_data")
+        _finish_trade(trades, position, exit_price, last_index, "end_of_data", rates[last_index].get("time"))
 
     return {
         "strategy": "bb_rsi2_two_candle_break",
@@ -181,6 +181,7 @@ def _finish_trade(
     exit_price: float,
     exit_index: int,
     reason: str,
+    exit_time: Any = None,
 ) -> None:
     side = position["side"]
     entry = float(position["entry"])
@@ -197,6 +198,6 @@ def _finish_trade(
         "entry_index": position["entry_index"],
         "exit_index": exit_index,
         "entry_time": position.get("entry_time"),
-        "exit_time": None,
+        "exit_time": exit_time,
         "exit_reason": reason,
     })

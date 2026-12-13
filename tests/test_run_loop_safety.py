@@ -142,3 +142,47 @@ def test_scanner_optional_allow_list_and_limit(run_loop, monkeypatch):
     )
 
     assert selected == ["BTCUSD#"]
+
+
+
+def test_scanner_pre_screens_every_symbol_but_returns_only_candidates_and_positions(
+    run_loop, monkeypatch
+):
+    monkeypatch.setattr(run_loop.mt5_connection, "initialize", lambda **kwargs: None)
+    monkeypatch.setattr(run_loop.mt5_connection, "shutdown", lambda: None)
+    monkeypatch.setattr(
+        run_loop,
+        "get_symbols",
+        lambda: [
+            {"name": "XAUUSDm", "trade_mode": 4},
+            {"name": "EURUSD.a", "trade_mode": 4},
+            {"name": "CLOSEONLY", "trade_mode": 3},
+        ],
+    )
+    monkeypatch.setattr(
+        run_loop,
+        "get_open_positions",
+        lambda: [{"symbol": "CLOSEONLY", "type": 1, "ticket": 123}],
+    )
+    scanned = []
+
+    def fake_get_rates(symbol, timeframe, count, start_pos, ensure_select):
+        scanned.append(symbol)
+        return [{"symbol": symbol}]
+
+    def fake_setup(rates, **kwargs):
+        if rates[0]["symbol"] == "XAUUSDm":
+            return {"status": "CONFIRMED", "action": "SELL"}
+        return {"status": "NO_SETUP", "action": "HOLD"}
+
+    monkeypatch.setattr(run_loop, "get_rates", fake_get_rates)
+    monkeypatch.setattr(run_loop, "evaluate_bb_rsi2_setup", fake_setup)
+
+    selected = run_loop.scan_market_opportunities(
+        {},
+        logging.getLogger("scanner-test"),
+        strategy_cfg={"enabled": True, "rsi_period": 2},
+    )
+
+    assert scanned == ["EURUSD.a", "XAUUSDm"]
+    assert selected == ["CLOSEONLY", "XAUUSDm"]

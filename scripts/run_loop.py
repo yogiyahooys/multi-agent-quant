@@ -44,7 +44,8 @@ from risk.risk_guard import apply_basic_risk
 from tools import mt5_connection
 from tools.config_loader import load_yaml
 from tools.logging_setup import setup_logging
-from tools.mt5_tools import get_account_info, get_symbols
+from tools.mt5_tools import get_account_info, get_rates, get_symbols
+from strategies.bb_rsi2 import evaluate_bb_rsi2_setup
 from tools.external_plugins import collect_external_data
 
 
@@ -94,17 +95,20 @@ def scan_market_opportunities(
     mt5_cfg: Dict,
     logger: logging.Logger,
     scan_cfg: Optional[Dict[str, Any]] = None,
+    timeframe: str = DEFAULT_TIMEFRAME,
+    bars: int = DEFAULT_BARS,
+    strategy_cfg: Optional[Dict[str, Any]] = None,
 ) -> List[str]:
     """
-    Return every MT5 symbol that permits opening a new position.
+    Enumerate the full MT5 universe, pre-screen every eligible symbol, and
+    return only confirmed strategy candidates plus symbols with open positions.
 
-    Hidden Market Watch symbols and broker suffixes are intentionally retained:
-    symbol_select() is performed by the MT5 data layer when rates are requested.
-    Optional allow-list and symbol_limit settings are explicit operator controls,
-    not implicit forex-only filters.
+    This keeps expensive LLM analysis focused on candidates while the cheap
+    deterministic scanner still checks every eligible instrument each cycle.
     """
     scan_cfg = scan_cfg or {}
-    logger.info("[SCANNER] Enumerating the complete MT5 symbol universe...")
+    strategy_cfg = strategy_cfg or {}
+    logger.info("[SCANNER] Enumerating and pre-screening the MT5 symbol universe...")
 
     mt5_connection.initialize(
         terminal_path=mt5_cfg.get("terminal_path"),
@@ -112,41 +116,74 @@ def scan_market_opportunities(
     )
     try:
         all_symbols = get_symbols()
+        if not all_symbols:
+            logger.warning("[SCANNER] No symbols available")
+            return []
+
+        allow_list = {str(name) for name in (scan_cfg.get("symbols") or [])}
+        tradeable: List[str] = []
+        for sym in all_symbols:
+            name = str(sym.get("name") or "").strip()
+            trade_mode = sym.get("trade_mode")
+            # MT5: 0=disabled, 3=close-only. Existing positions are added below.
+            if not name or trade_mode is None or int(trade_mode) in (0, 3):
+                continue
+            if allow_list and name not in allow_list:
+                continue
+            tradeable.append(name)
+
+        universe = sorted(set(tradeable))
+        symbol_limit = scan_cfg.get("symbol_limit")
+        if symbol_limit is not None:
+            universe = universe[: max(0, int(symbol_limit))]
+
+        positions = get_open_positions()
+        position_symbols = {
+            str(position.get("symbol"))
+            for position in positions
+            if position.get("symbol")
+        }
+
+        if not strategy_cfg.get("enabled", False):
+            selected = sorted(set(universe) | position_symbols)
+            logger.info(
+                "[SCANNER] %d tradeable symbols selected from %d MT5 symbols; strategy pre-screen disabled",
+                len(selected),
+                len(all_symbols),
+            )
+            return selected
+
+        strategy_args = {
+            key: value for key, value in strategy_cfg.items() if key != "enabled"
+        }
+        candidates: List[str] = []
+        data_errors = 0
+        for name in universe:
+            try:
+                rates = get_rates(
+                    name, timeframe, count=bars, start_pos=1, ensure_select=True
+                )
+                setup = evaluate_bb_rsi2_setup(rates, **strategy_args)
+                if setup.get("status") == "CONFIRMED" and setup.get("action") in ("BUY", "SELL"):
+                    candidates.append(name)
+            except Exception as exc:  # noqa: BLE001
+                data_errors += 1
+                logger.debug("[SCANNER] Skipping %s: %s", name, exc)
+
+        # Keep existing-position symbols in the analysis loop for TP1/management,
+        # even if they do not have a fresh entry setup or are close-only.
+        selected = sorted(set(candidates) | position_symbols)
+        logger.info(
+            "[SCANNER] Pre-screened %d/%d eligible symbols; %d confirmed candidates, %d open-position symbols, %d data errors",
+            len(universe),
+            len(all_symbols),
+            len(candidates),
+            len(position_symbols),
+            data_errors,
+        )
+        return selected
     finally:
         mt5_connection.shutdown()
-
-    if not all_symbols:
-        logger.warning("[SCANNER] No symbols available")
-        return []
-
-    allow_list = {str(name) for name in (scan_cfg.get("symbols") or [])}
-    tradeable: List[str] = []
-    skipped = 0
-    for sym in all_symbols:
-        name = str(sym.get("name") or "").strip()
-        trade_mode = sym.get("trade_mode")
-        # MT5: 0=disabled, 3=close-only. Neither can open a new position.
-        if not name or trade_mode is None or int(trade_mode) in (0, 3):
-            skipped += 1
-            continue
-        if allow_list and name not in allow_list:
-            continue
-        tradeable.append(name)
-
-    # Stable order makes scans and logs reproducible. Do not silently cap the
-    # universe: symbol_limit is an explicit, optional configuration setting.
-    selected = sorted(set(tradeable))
-    symbol_limit = scan_cfg.get("symbol_limit")
-    if symbol_limit is not None:
-        selected = selected[: max(0, int(symbol_limit))]
-
-    logger.info(
-        "[SCANNER] %d tradable symbols selected from %d MT5 symbols (%d disabled/close-only)",
-        len(selected),
-        len(all_symbols),
-        skipped,
-    )
-    return selected
 
 
 # =============================================================================
@@ -506,7 +543,14 @@ def main() -> None:
             logger.info("=" * 70)
 
             # Step 1: Scan market for opportunities
-            symbols = scan_market_opportunities(mt5_cfg, logger, tool_cfg.get("scan", {}))
+            symbols = scan_market_opportunities(
+                mt5_cfg,
+                logger,
+                tool_cfg.get("scan", {}),
+                timeframe=args.timeframe,
+                bars=DEFAULT_BARS,
+                strategy_cfg=tool_cfg.get("snapshot", {}).get("bb_rsi2", {}),
+            )
 
             if not symbols:
                 logger.warning("No tradeable symbols found. Waiting for next cycle.")

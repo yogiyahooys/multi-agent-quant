@@ -44,7 +44,7 @@ def load_agents(config_dir: Path) -> list[BaseAgent]:
         response_json_field = cfg.get("response_json_field", cli_defaults.get("response_json_field"))
         model_name = cfg.get("model", name)
         agent_cfg = AgentConfig(name=name, model=model_name)
-        specialist_prompt = f"{system_prompt}\\n\\n{load_role_prompt(name)}"
+        specialist_prompt = "\n\n".join((system_prompt, load_role_prompt(name)))
         agents.append(
             CLICompletionAgent(
                 config=agent_cfg,
@@ -65,7 +65,7 @@ def load_agents(config_dir: Path) -> list[BaseAgent]:
         defaults = deepseek_cfg.get("request_defaults", {})
         repair_cfg = deepseek_cfg.get("repair", {})
         agent_cfg = AgentConfig(name="deepseek", model=api_cfg.get("model", "deepseek"))
-        specialist_prompt = f"{system_prompt}\\n\\n{load_role_prompt('deepseek')}"
+        specialist_prompt = "\n\n".join((system_prompt, load_role_prompt("deepseek")))
         agents.append(
             DeepSeekAgent(
                 config=agent_cfg,

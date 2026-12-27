@@ -14,6 +14,7 @@ class TrendlineTrade:
     exit_reference_price: float
     exit_fill_price: float
     stop_price: float
+    reference_risk: float
     initial_risk: float
     gross_r: float
     fee_r: float
@@ -146,12 +147,16 @@ def run_trendline_break_retest(
                         entry_ref = float(candles[entry_i]["open"])
                         entry_fill = entry_ref * (1.0 - slip_rate)  # short entry is a sell
                         stop = high
+                        reference_risk = stop - entry_ref
                         risk = stop - entry_fill
                         min_required = max(min_stop_distance_abs,
-                                           entry_fill * min_stop_distance_pct / 100.0)
-                        if not isfinite(risk) or risk <= 0:
+                                           entry_ref * min_stop_distance_pct / 100.0)
+                        # Slippage must never manufacture a valid setup when the
+                        # strategy's stop is at/inside the reference entry price.
+                        if (not isfinite(reference_risk) or reference_risk <= 0 or
+                                not isfinite(risk) or risk <= 0):
                             skipped["invalid_risk"] += 1
-                        elif risk < min_required:
+                        elif reference_risk < min_required:
                             skipped["below_min_stop_distance"] += 1
                         else:
                             last_i = min(n - 1, entry_i + max_holding_bars - 1)
@@ -191,7 +196,7 @@ def run_trendline_break_retest(
                             net_r = gross_r - costs_r
                             trades.append(TrendlineTrade(
                                 "SHORT", entry_i, exit_i, entry_ref, entry_fill,
-                                exit_ref, exit_fill, stop, risk, gross_r, fee_r,
+                                exit_ref, exit_fill, stop, reference_risk, risk, gross_r, fee_r,
                                 slippage_r, costs_r, net_r, reason, stop_gap
                             ))
                             i = exit_i + 1

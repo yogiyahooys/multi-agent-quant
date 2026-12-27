@@ -15,6 +15,7 @@ def trendline_candles():
     candles[8].update({"low": 95.0})
     candles[14].update({"low": 101.0, "close": 102.0})
     candles[16].update({"open": 103.0, "low": 101.5, "high": 104.0, "close": 102.0})
+    candles[17].update({"open": 104.0, "high": 104.5, "low": 103.0, "close": 103.5})
     candles[18].update({"open": 103.6, "high": 105.0, "low": 102.5, "close": 103.8})
     candles[19].update({"open": 103.5, "high": 103.9, "low": 103.0, "close": 103.4})
     candles[20].update({"open": 106.0, "high": 107.0, "low": 105.0, "close": 106.0})
@@ -46,6 +47,7 @@ def test_tl2_failed_break_is_invalidated_before_later_retest():
     candles[17].update({"open": 105.0, "high": 106.5, "low": 104.5, "close": 106.0})
     # A fresh close-break, then a later underside retest.
     candles[20].update({"open": 107.0, "high": 108.0, "low": 106.0, "close": 106.5})
+    candles[21].update({"open": 107.5, "high": 107.5, "low": 107.0, "close": 107.5})
     candles[22].update({"open": 108.5, "high": 109.0, "low": 108.0, "close": 108.5})
     candles[23].update({"open": 108.5, "high": 109.0, "low": 108.0, "close": 108.5})
     result = run_tl2_break_retest(candles, anchor_mode="wick")

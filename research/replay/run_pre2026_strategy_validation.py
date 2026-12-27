@@ -16,16 +16,16 @@ from research.strategies.crab_harmonic import run_crab_harmonic
 
 DATA_FILE = Path(
     "research/datasets/"
-    "binance_usdm_btcusdt_1h_2023-01-01T0000Z_to_2025-12-31T2300Z.csv"
+    "binance_usdm_btcusdt_1h_2023-01-01T0000Z_to_2025-12-26T2300Z.csv"
 )
 START_MS = 1_672_531_200_000  # 2023-01-01T00:00:00Z
 TRAIN_END_MS = 1_735_686_000_000  # 2024-12-31T23:00:00Z
 VALIDATION_START_MS = 1_735_689_600_000  # 2025-01-01T00:00:00Z
-END_MS = 1_767_222_000_000  # 2025-12-31T23:00:00Z
+END_MS = 1_766_790_000_000  # 2025-12-26T23:00:00Z
 INTERVAL_MS = 3_600_000
-EXPECTED_TOTAL = 26_304
+EXPECTED_TOTAL = 26_184
 EXPECTED_TRAIN = 17_544
-EXPECTED_VALIDATION = 8_760
+EXPECTED_VALIDATION = 8_640
 FEE_BPS = 5.0
 SLIPPAGE_BPS = 2.0
 
@@ -100,7 +100,7 @@ def load_data(path: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
             "Funding is excluded; perpetual-futures results are not fully costed.",
             "Historical spread and order-book liquidity impact are not modelled separately.",
             "No 2026 candles are loaded or evaluated by this workflow.",
-            "2025 is a validation period, not a final untouched holdout; no parameter tuning is performed here.",
+            "2025-01-01 through 2025-12-26 is validation; the final five days of 2025 are excluded to avoid overlap with the prior TL1 audit sample. No parameter tuning is performed here.",
             "This is Binance BTCUSDT USD-M data, not MT5 broker history and not XAUUSD.",
         ],
     }

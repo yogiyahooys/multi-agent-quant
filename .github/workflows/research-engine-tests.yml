@@ -43,7 +43,7 @@ jobs:
           python-version: "3.12"
       - name: Install research dependencies
         run: python -m pip install -r railway_api/requirements.txt
-      - name: Fetch immutable Binance USD-M candles and replay both engines
+      - name: Load frozen Binance USD-M dataset and replay both engines
         env:
           PYTHONPATH: railway_api
         run: python research/replay/run_tl1_same_data_replay.py --output-dir replay-output

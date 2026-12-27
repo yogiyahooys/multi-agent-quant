@@ -22,7 +22,7 @@ def test_enters_next_open_and_stops_conservatively_with_explicit_costs():
     assert trade["entry_index"] == 1
     assert trade["exit_reason"] == "stop"
     assert trade["exit_reference_price"] == 98
-    assert trade["entry_fill_price"] < trade["entry_reference_price"]  # long buy pays up? adverse buy is higher
+    assert trade["entry_fill_price"] > trade["entry_reference_price"]  # long buy pays up
     assert trade["net_r"] < -1
     assert result["slippage_r"] > 0
 

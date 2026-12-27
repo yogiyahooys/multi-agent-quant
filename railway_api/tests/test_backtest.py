@@ -76,3 +76,14 @@ def test_long_stop_gap_fills_at_open_not_stop():
     assert trade["stop_gap"] is True
     assert trade["exit_reference_price"] == 95
     assert trade["exit_fill_price"] < 95
+
+
+def test_fractional_signal_and_unparseable_risk_are_counted_as_skipped():
+    candles = [candle(100, 101, 99, 100), candle(100, 101, 99, 100)]
+    result = run_backtest(candles, [1.5, 0], [2, 2], [3, 3])
+    assert result["trade_count"] == 0
+    assert result["skipped_signals"]["invalid_signal"] == 1
+
+    result = run_backtest(candles, [1, 0], ["not-a-number", 2], [3, 3])
+    assert result["trade_count"] == 0
+    assert result["skipped_signals"]["invalid_distance_or_price"] == 1

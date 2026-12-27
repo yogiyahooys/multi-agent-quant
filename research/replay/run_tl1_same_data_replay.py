@@ -5,12 +5,9 @@ import csv
 import hashlib
 import json
 import math
-import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-
-import httpx
 
 from research.strategies.legacy_trendline_break_retest import (
     run_trendline_break_retest as run_legacy,
@@ -19,7 +16,6 @@ from research.strategies.trendline_break_retest import (
     run_trendline_break_retest as run_remediated,
 )
 
-BASE_URL = "https://fapi.binance.com"
 SYMBOL = "BTCUSDT"
 INTERVAL = "1h"
 INTERVAL_MS = 3_600_000
@@ -28,74 +24,46 @@ END_MS = 1_798_333_199_999    # 2026-12-27T00:59:59.999Z
 EXPECTED_BARS = 8_760
 FEE_BPS_PER_SIDE = 5.0
 SLIPPAGE_BPS_PER_SIDE = 2.0
+DEFAULT_DATA_FILE = (
+    "research/datasets/"
+    "binance_usdm_btcusdt_1h_2025-12-27T0100Z_to_2026-12-27T0000Z.csv"
+)
 
 
 def utc(ms: int) -> str:
     return datetime.fromtimestamp(ms / 1000, tz=timezone.utc).isoformat()
 
 
-def fetch_json(client: httpx.Client, path: str, params: dict[str, Any]) -> Any:
-    last_error: Exception | None = None
-    for attempt in range(3):
-        try:
-            response = client.get(f"{BASE_URL}{path}", params=params)
-            response.raise_for_status()
-            return response.json()
-        except Exception as exc:
-            last_error = exc
-            if attempt == 2:
-                raise
-            time.sleep(1.5 * (attempt + 1))
-    raise RuntimeError("Unreachable") from last_error
+def load_candles(path: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    raw_sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
+    candles: list[dict[str, Any]] = []
+    with path.open("r", newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        required = {
+            "open_time", "open", "high", "low", "close", "volume",
+            "close_time", "quote_asset_volume", "number_of_trades",
+            "taker_buy_base_volume", "taker_buy_quote_volume", "ignore",
+        }
+        if set(reader.fieldnames or []) != required:
+            raise RuntimeError(f"Unexpected raw Binance CSV columns: {reader.fieldnames}")
+        for index, row in enumerate(reader):
+            try:
+                candle = {
+                    "time": int(row["open_time"]),
+                    "open": float(row["open"]),
+                    "high": float(row["high"]),
+                    "low": float(row["low"]),
+                    "close": float(row["close"]),
+                    "volume": float(row["volume"]),
+                    "close_time": int(row["close_time"]),
+                }
+            except (TypeError, ValueError, KeyError) as exc:
+                raise RuntimeError(f"Malformed dataset row {index}") from exc
+            candles.append(candle)
 
-
-def fetch_candles() -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    with httpx.Client(timeout=30.0) as client:
-        info = fetch_json(client, "/fapi/v1/exchangeInfo", {"symbol": SYMBOL})
-        symbols = info.get("symbols", [])
-        if len(symbols) != 1:
-            raise RuntimeError(f"Expected one exchange symbol record, received {len(symbols)}")
-        symbol_info = symbols[0]
-        if symbol_info.get("status") != "TRADING" or symbol_info.get("contractType") != "PERPETUAL":
-            raise RuntimeError(f"{SYMBOL} is not an active USD-M perpetual: {symbol_info}")
-
-        rows: list[dict[str, Any]] = []
-        cursor = START_MS
-        requests = 0
-        while cursor <= END_MS:
-            batch = fetch_json(client, "/fapi/v1/klines", {
-                "symbol": SYMBOL,
-                "interval": INTERVAL,
-                "startTime": cursor,
-                "endTime": END_MS,
-                "limit": 1000,
-            })
-            requests += 1
-            if not batch:
-                break
-            for row in batch:
-                rows.append({
-                    "time": int(row[0]),
-                    "open": float(row[1]),
-                    "high": float(row[2]),
-                    "low": float(row[3]),
-                    "close": float(row[4]),
-                    "volume": float(row[5]),
-                    "close_time": int(row[6]),
-                })
-            next_cursor = int(batch[-1][0]) + 1
-            if next_cursor <= cursor:
-                raise RuntimeError("Binance pagination did not advance")
-            cursor = next_cursor
-            if len(batch) < 1000:
-                break
-
-    unique = {row["time"]: row for row in rows}
-    candles = [unique[key] for key in sorted(unique)]
     if len(candles) != EXPECTED_BARS:
         raise RuntimeError(
-            f"Expected exactly {EXPECTED_BARS} hourly bars, received {len(candles)}; "
-            "refusing to backtest an incomplete sample"
+            f"Expected exactly {EXPECTED_BARS} hourly bars, received {len(candles)}"
         )
     if candles[0]["time"] != START_MS or candles[-1]["time"] != END_MS - (INTERVAL_MS - 1):
         raise RuntimeError(
@@ -112,8 +80,9 @@ def fetch_candles() -> tuple[list[dict[str, Any]], dict[str, Any]]:
             raise RuntimeError(f"Missing/duplicate hourly candle at row {i}")
 
     meta = {
-        "provider": "Binance USD-M Futures public REST API",
-        "endpoint": "/fapi/v1/klines",
+        "provider": "Binance USD-M Futures public market data via connected Binance source",
+        "dataset_file": str(path),
+        "source_csv_sha256": raw_sha256,
         "symbol": SYMBOL,
         "contract_type": "PERPETUAL",
         "interval": INTERVAL,
@@ -123,7 +92,6 @@ def fetch_candles() -> tuple[list[dict[str, Any]], dict[str, Any]]:
         "last_candle_open_utc": utc(candles[-1]["time"]),
         "last_candle_close_utc": utc(candles[-1]["close_time"]),
         "bar_count": len(candles),
-        "pagination_requests": requests,
         "interval_continuity": "verified: 3600000 ms between every adjacent open time",
         "instrument_scope": "Binance BTCUSDT USD-M perpetual only; not MT5 and not XAUUSD",
     }
@@ -163,15 +131,18 @@ def inferred_legacy_stop_gaps(trades: list[dict[str, Any]], candles: list[dict[s
 
 def main() -> None:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--data-file", default=DEFAULT_DATA_FILE)
     parser.add_argument("--output-dir", default="replay-output")
     args = parser.parse_args()
+    data_path = Path(args.data_file)
     out = Path(args.output_dir)
     out.mkdir(parents=True, exist_ok=True)
 
-    candles, manifest = fetch_candles()
-    data_hash = write_candles(out / "candles.csv", candles)
-    manifest["normalized_csv_sha256"] = data_hash
-    manifest["engine_snapshot"] = "legacy module copied from master baseline; remediated engine from PR branch"
+    candles, manifest = load_candles(data_path)
+    manifest["normalized_csv_sha256"] = write_candles(out / "candles.csv", candles)
+    manifest["engine_snapshot"] = (
+        "legacy module copied from master baseline; remediated engine from PR branch"
+    )
     manifest["strategy_parameters"] = {
         "touch_tolerance_pct": 0.20,
         "max_retest_bars": 48,
@@ -229,7 +200,9 @@ def main() -> None:
         "validation": "same immutable candle file used for both engines; no strategy parameter optimization",
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-    (out / "metrics.json").write_text(json.dumps(summary, indent=2, allow_nan=False), encoding="utf-8")
+    (out / "metrics.json").write_text(
+        json.dumps(summary, indent=2, allow_nan=False), encoding="utf-8"
+    )
     write_trades(out / "trades_legacy.csv", legacy_trades)
     write_trades(out / "trades_remediated.csv", new_trades)
 
@@ -237,9 +210,16 @@ def main() -> None:
         "bars": manifest["bar_count"],
         "first": manifest["first_candle_open_utc"],
         "last": manifest["last_candle_open_utc"],
-        "sha256": data_hash,
-        "legacy": {k: legacy[k] for k in ("trade_count", "win_rate_pct", "profit_factor", "net_r", "expectancy_r", "max_drawdown_r", "costs_r")},
-        "remediated": {k: remediated[k] for k in ("trade_count", "win_rate_pct", "profit_factor", "net_r", "expectancy_r", "max_drawdown_r", "costs_r", "stop_gap_count")},
+        "source_sha256": manifest["source_csv_sha256"],
+        "normalized_sha256": manifest["normalized_csv_sha256"],
+        "legacy": {k: legacy[k] for k in (
+            "trade_count", "win_rate_pct", "profit_factor", "net_r",
+            "expectancy_r", "max_drawdown_r", "costs_r"
+        )},
+        "remediated": {k: remediated[k] for k in (
+            "trade_count", "win_rate_pct", "profit_factor", "net_r",
+            "expectancy_r", "max_drawdown_r", "costs_r", "stop_gap_count"
+        )},
         "comparison": comparison,
         "funding_included": False,
         "clean_oos_holdout": False,

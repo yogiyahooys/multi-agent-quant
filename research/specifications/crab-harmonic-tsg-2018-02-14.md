@@ -46,8 +46,8 @@ This is a reproducible baseline candidate, not a claim that the article specifie
 ### Pivot and pattern detection
 - Use confirmed fractal pivots with configurable left/right bars (initial research value 2/2); pivot becomes available only after all right-side candles close.
 - Enumerate alternating X-A-B-C-D pivots in chronological order; require direction alternation and non-zero leg lengths.
-- Bearish geometry: X swing high → A swing low → B swing high → C swing low → D swing high (D extends beyond X). Bullish geometry is the inverse: X swing low → A swing high → B swing low → C swing high → D swing low (D extends below X). This is the standard alternating X-A-B-C-D orientation and must be validated against the source figure before implementation.
-- Calculate AB/XA, BC/AB, CD/AB and D/XA ratios from confirmed pivot prices. Define ratio tolerance as a separate parameter (initial 3% absolute relative tolerance is a research assumption, not source guidance).
+- Diagram-consistent bearish geometry: X swing low → A swing high → B swing low → C swing high → D swing high (D extends above X into the sell PRZ). Bullish geometry is the inverse: X swing high → A swing low → B swing high → C swing low → D swing low (D extends below X into the buy PRZ). The article's prose does not spell out pivot polarity, so this is recorded as a diagram/standard-harmonic interpretation, not a separately stated text rule. The earlier draft had the bearish/bullish pivot polarity reversed; do not use that earlier orientation.
+- Calculate AB/XA, BC/AB, CD/AB and D/XA ratios from confirmed pivot prices. For a bearish pattern, use positive leg lengths: XA=A-X, AB=A-B, BC=C-B, CD=D-C, and D/XA=(D-X)/(A-X); use absolute mirrored lengths for bullish. Define ratio tolerance as a separate parameter (initial 3% relative tolerance is a research assumption, not source guidance).
 - Require AB/XA in [0.382, 0.618], BC/AB in [0.382, 0.886], CD/AB in [2.24, 3.618]. Test D/XA and alternate AB=CD only as separately labelled confluence variants; do not silently require both.
 
 ### Entry, risk and exits
@@ -69,4 +69,5 @@ This is a reproducible baseline candidate, not a claim that the article specifie
 - Source extraction: complete for this article.
 - CRAB-A code: not implemented.
 - Backtest: not run.
-- Next gate: confirm the bullish/bearish X-A-B-C-D pivot geometry from the source diagrams, then implement pivot/ratio unit tests before running any performance test.
+- Geometry correction: bearish X-low/A-high/B-low/C-high/D-high and bullish inverse are now recorded; the source article's text does not explicitly name pivot polarity, so this remains a diagram-consistent interpretation.
+- Next gate: implement pivot/ratio unit tests and an explicit PRZ-entry/stop/TP state machine before running any performance test.

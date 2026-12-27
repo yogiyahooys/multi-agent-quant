@@ -1,0 +1,72 @@
+# Crab harmonic strategy — source extraction and no-lookahead specification
+
+## Primary source
+- URL: https://tradingstrategyguides.com/crab-pattern-harmonic-trading-strategy/
+- Title: Best Crab Pattern Harmonic Trading Strategy – Easy 4 Step Strategy
+- Author: Casey Stubbs
+- Published: 2018-02-14
+- Live source retrieval: 2026-12-27
+- Family: harmonic / Fibonacci / reversal
+- Source categories: Forex Strategies, Chart Pattern Strategies, Price Action Strategies
+- The article mentions harmonic pattern indicators on TradingView and MT4, but does not prescribe one specific instrument or timeframe.
+
+## Source-stated pattern rules (facts)
+A valid Crab is described as a four-leg reversal pattern built from five swing points X-A-B-C-D. The article's text also inconsistently says "4 points or 4 swings"; its diagrams and X-A-B-C-D labels imply five pivot points.
+
+Required Fibonacci relationships:
+1. AB retraces 0.382–0.618 of XA.
+2. BC retraces 0.382–0.886 of AB.
+3. CD extends 2.24–3.618 of AB, or has an ideal 1.618 XA extension.
+4. The article additionally describes the alternate AB=CD component in the bullish PRZ as 1.24 or 1.618 AB=CD, most often 1.618. This is an additional PRZ confluence, not clearly stated as a mandatory condition for every Crab.
+5. The article describes the PRZ as an extreme/volatile area and recommends trading near D.
+
+## Source-stated execution and risk
+- Bearish example: sell when D reaches the PRZ; the minimum PRZ level is 2.24 AB extension. It says entry may be taken anywhere between 2.24 and 3.618, or as soon as 2.24 is reached. It also suggests using price action for better timing but does not define the candle trigger.
+- Initial bearish stop: at the 3.618 AB extension. Once price moves in favor, move stop to D completion. The article later describes trailing above successive new highs.
+- TP1: 0.618 retracement of CD.
+- TP2: break/below A. Alternative: trail stop above each successive new high.
+- Bullish case: use the same rules inverted.
+- It warns the pattern is volatile and has a wide stop.
+
+## Ambiguities / contradictions to preserve
+- The article calls the Crab "also known as the 5-0 pattern", although these are distinct harmonic pattern names in common harmonic-pattern nomenclature. Do not encode this as a standard equivalence.
+- The article says "4 points" in one drawing instruction but uses X-A-B-C-D (five pivots).
+- "CD = 2.24–3.618 AB or ideal 1.618 XA" is not fully reconciled with the separate 1.24/1.618 alternate AB=CD component.
+- It does not state whether all PRZ confluences must coincide, nor any maximum PRZ width.
+- It does not specify a swing/pivot detection algorithm, pivot confirmation delay, tolerance around Fibonacci ratios, minimum leg size, or maximum bars between pivots.
+- It does not define an objective entry confirmation candle; the primary instruction allows entry at the first 2.24 extension touch.
+- It does not state an exact stop buffer, whether a wick through the 3.618 level counts as stop, or the precise trigger for moving the stop to D.
+- It does not specify TP1/TP2 allocation, whether TP2 is a limit or structural close, or final position exit if TP2 is not reached.
+- No explicit timeframe is prescribed. Forex is the article's principal market category; indicators on TradingView/MT4 are mentioned.
+- The claimed reliability/profitability is not accompanied by a reproducible trade sample or statistical evidence.
+
+## Mechanical variant CRAB-A (proposal; not a source fact)
+This is a reproducible baseline candidate, not a claim that the article specifies every detail.
+
+### Pivot and pattern detection
+- Use confirmed fractal pivots with configurable left/right bars (initial research value 2/2); pivot becomes available only after all right-side candles close.
+- Enumerate alternating X-A-B-C-D pivots in chronological order; require direction alternation and non-zero leg lengths.
+- For a bearish pattern, X is a swing low, A a swing high, B a higher swing low, C a lower swing high, D a higher swing low? **Do not code direction until the geometry is explicitly checked against the article's bearish diagram.** Use normalized leg vectors and diagram review to avoid assigning the bullish/bearish pivot order incorrectly.
+- Calculate AB/XA, BC/AB, CD/AB and D/XA ratios from confirmed pivot prices. Define ratio tolerance as a separate parameter (initial 3% absolute relative tolerance is a research assumption, not source guidance).
+- Require AB/XA in [0.382, 0.618], BC/AB in [0.382, 0.886], CD/AB in [2.24, 3.618]. Test D/XA and alternate AB=CD only as separately labelled confluence variants; do not silently require both.
+
+### Entry, risk and exits
+- Baseline entry: first tradable price after the candle that first reaches the 2.24 AB extension, once X-A-B-C are confirmed. This implements the article's "enter as soon as 2.24" rule; a candle-confirmed rejection entry is a separate variant.
+- Initial stop reference: 3.618 AB extension on the invalidation side. The stop must be beyond the entry and produce positive actual risk after adverse entry slippage; otherwise count and reject the signal.
+- TP1 reference: 0.618 retracement of CD. TP2: price crossing point A. Partial allocation is not stated by the source; keep TP1-only and TP2-only variants separate until a fixed split is pre-registered.
+- The source's stop-to-D/trailing instruction is discretionary. Baseline CRAB-A does not move the stop; CRAB-A-Trail is a separate variant with a deterministic trigger to be specified before testing.
+- If stop and target are both touched in one OHLC bar, use stop-first. Stops that gap through are filled at the adverse opening price plus adverse slippage. Charge fees on fill notional and funding if applicable.
+
+### No-lookahead and data requirements
+- No pivot may be used before its right-side confirmation bars have closed.
+- The D point is not known before a candle reaches the PRZ; no retrospective entry at the exact D pivot is allowed.
+- Entry is on the next executable bar after the PRZ-touch signal, never at the same candle's close unless the model explicitly uses a conservative close auction assumption.
+- Store the exact pivot confirmation times, ratios, PRZ boundaries, signal time, entry/exit references, simulated fills, initial risk, fees, slippage, funding, gross/net R and rejection reasons.
+- Binance USD-M Futures candles may be used only for Binance-listed instruments. They are not MT5 broker data or XAUUSD history.
+- Keep train/validation chronological; seal 2026 holdout until all parameters are frozen.
+
+## Status
+- Source extraction: complete for this article.
+- CRAB-A code: not implemented.
+- Backtest: not run.
+- Next gate: confirm the bullish/bearish X-A-B-C-D pivot geometry from the source diagrams, then implement pivot/ratio unit tests before running any performance test.

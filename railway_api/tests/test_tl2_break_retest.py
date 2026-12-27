@@ -1,3 +1,5 @@
+import pytest
+
 from research.strategies.tl2_break_retest import (
     _anchor_values,
     run_tl2_break_retest,
@@ -64,5 +66,7 @@ def test_tl2_rejects_stop_at_or_below_reference_entry():
 
 def test_tl2_validates_anchor_mode_and_stop_parameters():
     candles = trendline_candles()
-    result = run_tl2_break_retest(candles, anchor_mode="invalid")
-    assert result["trade_count"] == 0 if len(candles) < 30 else False
+    with pytest.raises(ValueError, match="anchor_mode"):
+        run_tl2_break_retest(candles, anchor_mode="invalid")
+    with pytest.raises(ValueError, match="finite and nonnegative"):
+        run_tl2_break_retest(candles, stop_buffer_bps=-1)

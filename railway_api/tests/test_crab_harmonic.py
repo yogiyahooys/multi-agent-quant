@@ -123,6 +123,5 @@ def test_reference_stop_must_be_beyond_entry_not_only_fill():
 
 def test_ratio_tolerance_is_validated_and_applied():
     candles = bearish_candles()
-    assert run_crab_harmonic(candles, ratio_tolerance=-0.01)["trade_count"] == 0 if len(candles) < 30 else False
     with pytest.raises(ValueError, match="finite and nonnegative"):
         run_crab_harmonic(candles, ratio_tolerance=-0.01)

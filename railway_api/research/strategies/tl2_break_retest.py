@@ -78,7 +78,7 @@ def run_tl2_break_retest(
     fee_bps_per_side: float = 5.0,
     slippage_bps_per_side: float = 2.0,
     touch_tolerance_pct: float = 0.20,
-    stop_buffer_bps: float = 0.0,
+    stop_buffer_bps: float = 1.0,
     pivot_left: int = 2,
     pivot_right: int = 2,
     min_stop_distance_pct: float = 0.0,

@@ -46,7 +46,7 @@ This is a reproducible baseline candidate, not a claim that the article specifie
 ### Pivot and pattern detection
 - Use confirmed fractal pivots with configurable left/right bars (initial research value 2/2); pivot becomes available only after all right-side candles close.
 - Enumerate alternating X-A-B-C-D pivots in chronological order; require direction alternation and non-zero leg lengths.
-- For a bearish pattern, X is a swing low, A a swing high, B a higher swing low, C a lower swing high, D a higher swing low? **Do not code direction until the geometry is explicitly checked against the article's bearish diagram.** Use normalized leg vectors and diagram review to avoid assigning the bullish/bearish pivot order incorrectly.
+- Bearish geometry: X swing high → A swing low → B swing high → C swing low → D swing high (D extends beyond X). Bullish geometry is the inverse: X swing low → A swing high → B swing low → C swing high → D swing low (D extends below X). This is the standard alternating X-A-B-C-D orientation and must be validated against the source figure before implementation.
 - Calculate AB/XA, BC/AB, CD/AB and D/XA ratios from confirmed pivot prices. Define ratio tolerance as a separate parameter (initial 3% absolute relative tolerance is a research assumption, not source guidance).
 - Require AB/XA in [0.382, 0.618], BC/AB in [0.382, 0.886], CD/AB in [2.24, 3.618]. Test D/XA and alternate AB=CD only as separately labelled confluence variants; do not silently require both.
 

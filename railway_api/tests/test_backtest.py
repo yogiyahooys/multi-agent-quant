@@ -25,6 +25,8 @@ def test_enters_next_open_and_stops_conservatively_with_explicit_costs():
     assert trade["entry_fill_price"] > trade["entry_reference_price"]  # long buy pays up
     assert trade["net_r"] < -1
     assert result["slippage_r"] > 0
+    assert trade["initial_risk"] == abs(trade["entry_fill_price"] - trade["stop_price"])
+    assert trade["net_r"] == pytest.approx(trade["gross_r"] - trade["fee_r"] - trade["slippage_r"])
 
 
 def test_short_stop_gap_fills_at_open_not_stop():

@@ -60,3 +60,17 @@ def test_same_bar_stop_and_target_resolves_to_stop():
     candles = [candle(100, 101, 99, 100), candle(100, 105, 95, 100)]
     result = run_backtest(candles, [1, 0], [2, 2], [3, 3], 0, 0)
     assert result["trades"][0]["exit_reason"] == "stop"
+
+
+def test_long_stop_gap_fills_at_open_not_stop():
+    candles = [
+        candle(100, 101, 99, 100, 1),
+        candle(100, 101, 99, 100, 2),
+        candle(95, 96, 94, 95, 3),
+    ]
+    result = run_backtest(candles, [1, 0, 0], [2, 2, 2], [5, 5, 5], 0, 2, 10)
+    trade = result["trades"][0]
+    assert trade["exit_reason"] == "stop"
+    assert trade["stop_gap"] is True
+    assert trade["exit_reference_price"] == 95
+    assert trade["exit_fill_price"] < 95

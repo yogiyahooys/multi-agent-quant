@@ -1,4 +1,4 @@
-from app import app
+from app import app, status
 
 
 def test_trendline_endpoint_exposes_explicit_minimum_stop_filters():
@@ -9,5 +9,6 @@ def test_trendline_endpoint_exposes_explicit_minimum_stop_filters():
 
 
 def test_api_is_research_only_and_does_not_enable_mt5_execution():
-    status = app.openapi()["paths"]["/api/v1/status"]["get"]
-    assert status["responses"]["200"]["content"]["application/json"]["schema"]
+    result = status()
+    assert result["mode"] == "research_only"
+    assert result["mt5_execution_enabled"] is False

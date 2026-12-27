@@ -44,6 +44,8 @@ class CrabTrade:
     d_entry_reference: float
     stop_price: float
     target_price: float
+    exit_reference_price: float
+    exit_fill_price: float
     reference_risk: float
     initial_risk: float
     ratio_ab_xa: float
@@ -371,7 +373,7 @@ def run_crab_harmonic(
             pattern.side,
             pattern.x.index, pattern.a.index, pattern.b.index, pattern.c.index,
             pattern.confirmation_index, signal_index, entry_index, exit_index,
-            entry_ref, entry_fill, d_entry, stop, target,
+            entry_ref, entry_fill, d_entry, stop, target, exit_ref, exit_fill,
             reference_risk, initial_risk, pattern.ratio_ab_xa,
             pattern.ratio_bc_ab, 2.24, d_xa_ratio,
             gross_r, fee_r, slippage_r, costs_r, net_r,

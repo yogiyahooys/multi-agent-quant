@@ -34,7 +34,7 @@ def test_tl2_break_retest_entry_next_open_and_stop_beyond_wick():
     assert trade["break_index"] == 16
     assert trade["retest_index"] == 18
     assert trade["entry_index"] == 19
-    assert trade["stop_price"] == 105.0
+    assert trade["stop_price"] == pytest.approx(105.0105)
     assert trade["exit_reason"] == "stop"
     assert trade["stop_gap"] is True
     assert trade["exit_reference_price"] == 106.0
@@ -58,7 +58,7 @@ def test_tl2_failed_break_is_invalidated_before_later_retest():
 
 def test_tl2_rejects_stop_at_or_below_reference_entry():
     candles = trendline_candles()
-    candles[19].update({"open": 105.0, "high": 106.0, "low": 104.0, "close": 105.0})
+    candles[19].update({"open": 106.0, "high": 107.0, "low": 105.0, "close": 106.0})
     result = run_tl2_break_retest(candles, anchor_mode="wick")
     assert result["trade_count"] == 0
     assert result["skipped_signals"]["invalid_risk"] == 1

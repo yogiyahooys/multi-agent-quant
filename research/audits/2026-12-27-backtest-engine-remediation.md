@@ -18,7 +18,7 @@
 ## CI evidence
 - Research engine test job at commit `7a944fd07f5ca34598cfc01130b65fa6f662d98f`: **11 passed in 0.03s** on Ubuntu / Python 3.12.
 - This includes synthetic trendline retest + adverse stop-gap test, generic long/short stop gaps, same-bar stop-first, cost separation, malformed OHLC, duplicate timestamps, invalid risk, and pivot confirmation.
-- Existing repository-wide workflow previously failed during test collection because `railway_api` was absent from `PYTHONPATH`. The PR adds `PYTHONPATH: railway_api` to that workflow. Its latest rerun was still in progress when this note was written; do not claim the full suite passed until its run completes.
+- Repository-wide workflow at commit `b9c33640d68b4e5d79964cbb123e8afb8548d6a9`: **79 passed, 1 skipped in 1.19s** on Windows / Python 3.14. The previous collection error was fixed by adding `PYTHONPATH: railway_api`.
 
 ## Known limitations still open
 - Funding is not modelled. Binance USD-M perpetual results are therefore not fully costed.

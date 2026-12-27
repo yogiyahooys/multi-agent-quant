@@ -52,10 +52,10 @@ def test_trendline_trade_gap_stop_uses_open_and_separates_costs():
     # Third support touch, then close-break, then underside retest.
     candles[14].update({"low": 101.0, "close": 102.0})
     candles[16].update({"open": 103.0, "low": 101.5, "high": 104.0, "close": 102.0})
-    candles[18].update({"open": 103.6, "high": 104.5, "low": 102.5, "close": 103.8})
+    candles[18].update({"open": 103.6, "high": 105.0, "low": 102.5, "close": 103.8})
     candles[19].update({"open": 103.5, "high": 103.9, "low": 103.0, "close": 103.4})
     # Adverse gap through the short stop.
-    candles[20].update({"open": 105.0, "high": 106.0, "low": 104.0, "close": 105.0})
+    candles[20].update({"open": 106.0, "high": 107.0, "low": 105.0, "close": 106.0})
 
     result = run_trendline_break_retest(
         candles, fee_bps_per_side=5, slippage_bps_per_side=2,
@@ -66,8 +66,8 @@ def test_trendline_trade_gap_stop_uses_open_and_separates_costs():
     trade = result["trades"][0]
     assert trade["exit_reason"] == "stop"
     assert trade["stop_gap"] is True
-    assert trade["exit_reference_price"] == 105.0
-    assert trade["exit_fill_price"] > 105.0
+    assert trade["exit_reference_price"] == 106.0
+    assert trade["exit_fill_price"] > 106.0
     assert trade["fee_r"] > 0
     assert trade["slippage_r"] > 0
     assert trade["net_r"] < trade["gross_r"]

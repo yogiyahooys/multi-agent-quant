@@ -116,9 +116,11 @@ def run_tl2_break_retest(
     slip_rate = slippage_bps_per_side / 10000.0
     tol = touch_tolerance_pct / 100.0
     anchor_lows = _anchor_values(candles, anchor_mode)
-    pivot_by_confirmation = dict(_confirmed_pivot_lows(
-        candles, anchor_mode, pivot_left, pivot_right
-    ))
+    pivot_by_confirmation = {
+        confirm: pivot for pivot, confirm in _confirmed_pivot_lows(
+            candles, anchor_mode, pivot_left, pivot_right
+        )
+    }
 
     recent_pivots: list[int] = []
     line: tuple[int, float, float] | None = None

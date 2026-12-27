@@ -61,8 +61,8 @@ Expectancy intervals use a circular moving-block bootstrap (5-trade blocks, 2,00
 
 ## Artifacts
 
-- Workflow: https://github.com/yogiyahooys/multi-agent-quant/actions/runs/52056722677
-- Validation artifact: https://github.com/yogiyahooys/multi-agent-quant/actions/runs/52056722677/artifacts/17954394165
+- Workflow: https://github.com/yogiyahooys/multi-agent-quant/actions/runs/52056925927
+- Validation artifact: https://github.com/yogiyahooys/multi-agent-quant/actions/runs/52056925927/artifacts/17954394533
 - TL2 source specification: `research/specifications/tl2-tsg-trendline-2026-11-15.md`
 - Crab source specification: `research/specifications/crab-harmonic-tsg-2018-02-14.md`
 

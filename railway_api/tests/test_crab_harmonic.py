@@ -125,3 +125,11 @@ def test_ratio_tolerance_is_validated_and_applied():
     candles = bearish_candles()
     with pytest.raises(ValueError, match="finite and nonnegative"):
         run_crab_harmonic(candles, ratio_tolerance=-0.01)
+
+
+def test_crab_rejects_prz_signal_if_stop_was_already_breached_before_entry():
+    candles = bearish_candles()
+    candles[18].update({"high": 160.0})
+    result = run_crab_harmonic(candles, take_profit_mode="tp1")
+    assert result["trade_count"] == 0
+    assert result["skipped_signals"]["invalid_risk"] == 1

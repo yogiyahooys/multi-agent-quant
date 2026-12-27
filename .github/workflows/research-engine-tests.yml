@@ -76,7 +76,7 @@ jobs:
       - name: Upload train/validation ledgers and metrics
         uses: actions/upload-artifact@v4
         with:
-          name: btcusdt-1h-pre2026-tl1-tl2-crab-validation
+          name: btcusdt-1h-clean-pre2026-tl1-tl2-crab-validation
           path: pre2026-validation-output/
           if-no-files-found: error
           retention-days: 90

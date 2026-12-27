@@ -101,3 +101,12 @@ Do not confuse this source with the older locally formalized OB variant (first r
 - Railway cloud automation reports repeatedly say push to yogiyahooys/multi-agent-quant returned HTTP 403; work/commits remained on ephemeral run VM paths (/app/repo and /app/patches). This must be treated as an unresolved persistence failure, not a successful GitHub sync.
 - Preserve MT5-specific code/config/secrets; never commit credentials.
 - Next bounded task: HAR3 Crab original baseline with no-lookahead pivot confirmation, then validate against source ambiguities; in parallel, extract the complete 2026 trendline article and create a distinct TL2 specification. Do not load 2026 holdout until strategy selection is frozen.
+
+
+## Fresh verification performed 2026-12-27
+- Live /health: status=ok, service=ai-trading-research-lab. /api/v1/status: online, mode=research_only, mt5_execution_enabled=false.
+- /openapi.json (v0.3.0) exposes health, status, Binance USD-M Futures klines and only one strategy backtest route: /api/v1/research/trendline-break-retest. No Crab/Butterfly/Gartley/Bat backtest endpoint is exposed; no fresh Crab backtest can honestly be claimed through this API without new code/deployment.
+- Fresh BTCUSDT 1h 365-day trendline run: 8,760 bars (2025-12-27T01:00Z–2026-12-27T00:00Z), 60 trades, win rate 3.33%, PF 0.1279, net -113.3406R, expectancy -1.889R/trade, max drawdown 118.235R, costs 74.2108R. Exits: 53 stops, 5 line-reclaims, 2 time exits. Fee 5 bps/side and slippage 2 bps/side. Binance USD-M Futures only; not MT5/XAUUSD and not OOS validation.
+- Previous report was -114.12R/PF 0.1219. Small discrepancy may reflect data refresh/engine state; latest endpoint snapshot is recorded, not a corrected prior result. Costs are material (74.21R, about 65% of absolute net loss).
+- Audit flag: some stop outcomes are much worse than -1R after costs (examples -9.68R and -10.72R). Investigate tiny/ill-conditioned initial risk denominators and R normalization before comparing PF/expectancy across systems. API response omits per-trade risk denominator. This is an engine/spec audit flag, not proof that the source strategy itself is invalid.
+- GitHub persistence succeeded through the connected GitHub contents API: initial commit 98f9225b71f1fe81e50bf53aea2fb878ad86261c created this log; this update records fresh endpoint evidence. The separate Railway cloud-agent GitHub App 403 remains unresolved for automatic hourly commits.

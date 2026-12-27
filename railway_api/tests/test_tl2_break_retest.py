@@ -45,6 +45,9 @@ def test_tl2_failed_break_is_invalidated_before_later_retest():
     candles = trendline_candles()
     # Close back above the line immediately after the first break.
     candles[17].update({"open": 105.0, "high": 106.5, "low": 104.5, "close": 106.0})
+    # Keep the line reclaimed through the next bar; the old retest is invalid.
+    candles[18].update({"open": 105.0, "high": 105.5, "low": 104.8, "close": 105.5})
+    candles[19].update({"open": 106.0, "high": 106.8, "low": 105.8, "close": 106.5})
     # A fresh close-break, then a later underside retest.
     candles[20].update({"open": 107.0, "high": 108.0, "low": 106.0, "close": 106.5})
     candles[21].update({"open": 107.5, "high": 107.5, "low": 107.0, "close": 107.5})

@@ -21,7 +21,7 @@
 - Previous completed research-engine run at commit `098068af5a860fa1c8745caad51c5658c45cba53`: **13 tests passed** on Ubuntu / Python 3.12.
 - Previous repository-wide run at commit `f0aa9d4d6d1d8737b691a8744298ae754209b755`: **79 passed, 1 skipped** on Windows / Python 3.14.
 - After adding the API requirements to the full-suite workflow, latest CI at commit `849e9efe4b099f904b1605cb838b57a0460e6d1d` completed successfully: unit-test job **success** and research-engine job **success**.
-- A further regression test for fractional signals and malformed risk inputs has just been added; CI for the resulting new head must complete before merge.
+- Latest head after the added regression test: research-engine **14 passed in 0.32s** on Ubuntu / Python 3.12; repository-wide **82 passed, 1 skipped, 12 warnings in 0.88s** on Windows / Python 3.14. Both PR checks completed successfully on commit `7ef8c6d283b6e08d6b76b5cb46e83c53300305a2`.
 
 ## Known limitations still open
 - Funding is not modelled. Binance USD-M perpetual results are therefore not fully costed.
@@ -30,11 +30,12 @@
 - Trendline trade ledger should be independently reconciled against quote-currency P&L and position size before accepting R-based results.
 - The exact root cause of historical -9R/-10R stops is not yet confirmed by replaying the original trade ledger. Tiny initial stop distance is a plausible driver, not a proven diagnosis.
 - No new strategy performance backtest has been run after this engine change. Existing TL1 results remain legacy results and must not be compared directly to new-engine results without a same-data replay.
-- No candle dataset was found in the repository tree during this audit. Do not substitute Binance candles for MT5 broker history or XAUUSD.
+- No candle dataset was found in the repository tree during this audit. A previous inventory records a BTCUSDT 1h Binance USD-M 365-day API run (8,760 bars), but the raw candle file/hash was not persisted; that result is not a reproducible immutable dataset. Do not substitute Binance candles for MT5 broker history or XAUUSD.
+- Cloudflare's PR preview bot reported a failed build and "Not deployed" for commit `7ef8c6d`. This is separate from the successful GitHub Actions tests and Railway service; the Cloudflare preview failure has not been diagnosed.
 
 ## Next steps
-1. Complete CI on the latest head and reconcile the two-commit base-branch advance.
-2. Review/merge only after the branch is up to date and checks pass.
+1. CI is complete and green. Review the two-commit base-branch advance (the two commits add/update the Crab source specification) and diagnose the Cloudflare preview failure before any merge that could trigger production integration hooks.
+2. Merge only after deployment-trigger implications are understood and approved.
 3. Deploy the reviewed research API separately; verify health, research-only status and OpenAPI before using the endpoint.
 4. Acquire and freeze a documented Binance USD-M candle dataset for a named Binance symbol/timeframe; hash the raw data and verify interval continuity.
 5. Replay TL1 on the exact immutable dataset with both legacy and new engines; compare each trade's fills, risk denominator, fees, slippage and stop-gap handling.

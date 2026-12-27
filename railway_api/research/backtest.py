@@ -85,12 +85,11 @@ def run_backtest(
 
     while i < n - 1:
         try:
-            side_signal = int(signals[i])
+            raw_signal = float(signals[i])
+            if not isfinite(raw_signal) or raw_signal not in (-1.0, 0.0, 1.0):
+                raise ValueError("signal must be exactly -1, 0 or 1")
+            side_signal = int(raw_signal)
         except (ValueError, TypeError, OverflowError):
-            skipped["invalid_signal"] += 1
-            i += 1
-            continue
-        if side_signal not in (-1, 0, 1):
             skipped["invalid_signal"] += 1
             i += 1
             continue
@@ -99,9 +98,14 @@ def run_backtest(
             continue
 
         entry_i = i + 1
-        entry_ref = float(candles[entry_i]["open"])
-        stop_dist = float(stop_distances[i])
-        target_dist = float(target_distances[i])
+        try:
+            entry_ref = float(candles[entry_i]["open"])
+            stop_dist = float(stop_distances[i])
+            target_dist = float(target_distances[i])
+        except (KeyError, TypeError, ValueError, OverflowError):
+            skipped["invalid_distance_or_price"] += 1
+            i += 1
+            continue
         if not all(isfinite(x) for x in (entry_ref, stop_dist, target_dist)) or entry_ref <= 0 or stop_dist <= 0 or target_dist <= 0:
             skipped["invalid_distance_or_price"] += 1
             i += 1

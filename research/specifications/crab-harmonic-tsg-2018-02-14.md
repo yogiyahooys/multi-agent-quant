@@ -51,11 +51,11 @@ This is a reproducible baseline candidate, not a claim that the article specifie
 - Require AB/XA in [0.382, 0.618], BC/AB in [0.382, 0.886], CD/AB in [2.24, 3.618]. Test D/XA and alternate AB=CD only as separately labelled confluence variants; do not silently require both.
 
 ### Entry, risk and exits
-- Baseline entry: first tradable price after the candle that first reaches the 2.24 AB extension, once X-A-B-C are confirmed. This implements the article's "enter as soon as 2.24" rule; a candle-confirmed rejection entry is a separate variant.
-- Initial stop reference: 3.618 AB extension on the invalidation side. The stop must be beyond the entry and produce positive actual risk after adverse entry slippage; otherwise count and reject the signal.
-- TP1 reference: 0.618 retracement of CD. TP2: price crossing point A. Partial allocation is not stated by the source; keep TP1-only and TP2-only variants separate until a fixed split is pre-registered.
+- Baseline entry: first post-C-confirmation candle that reaches the 2.24 AB extension; enter at the next candle open. The 2.24 boundary is used as the mechanical D-entry reference for TP1, rather than retrospectively using the signal candle's ultimate extreme. A candle-confirmed rejection entry is a separate variant.
+- Initial stop reference: 3.618 AB extension on the invalidation side. If the signal candle has already breached 3.618 before entry, or the next-open reference entry is at/beyond the stop, count and reject the signal. The stop must also produce positive actual risk after adverse entry slippage.
+- TP1 reference: 0.618 retracement of CD measured from the 2.24 D-entry boundary. TP2: price reaching point A. Partial allocation is not stated by the source; the code runs TP1-only and TP2-only full-exit variants separately.
 - The source's stop-to-D/trailing instruction is discretionary. Baseline CRAB-A does not move the stop; CRAB-A-Trail is a separate variant with a deterministic trigger to be specified before testing.
-- If stop and target are both touched in one OHLC bar, use stop-first. Stops that gap through are filled at the adverse opening price plus adverse slippage. Charge fees on fill notional and funding if applicable.
+- If stop and target are both touched in one OHLC bar, use stop-first. Stops that gap through are filled at the adverse opening price plus adverse slippage. Charge fees on fill notional; the current baseline excludes funding and separately modelled spread/liquidity impact.
 
 ### No-lookahead and data requirements
 - No pivot may be used before its right-side confirmation bars have closed.
@@ -67,7 +67,8 @@ This is a reproducible baseline candidate, not a claim that the article specifie
 
 ## Status
 - Source extraction: complete for this article.
-- CRAB-A code: not implemented.
-- Backtest: not run.
+- CRAB-A code: implemented in the open research PR branch; not merged or deployed. Unit tests cover bearish/bullish geometry, right-side confirmation, PRZ timing, TP1/TP2, stop-first, stop gaps, reference-risk validation and pre-entry stop invalidation.
+- Mechanical implementation details: strict 2/2 confirmed local pivots; outside bars that are both a unique high and low are excluded; same-direction consecutive pivots are replaced only by a more extreme confirmed pivot. AB/XA and BC/AB ranges use 3% relative tolerance. No pattern-age or holding-time cap is applied by default. Overlapping trades are skipped. XA 1.618 confluence is optional and off by default; alternate AB=CD confluence and stop-to-D trailing are not implemented in this baseline.
+- Backtest: awaiting successful pre-2026 train/validation CI run; no performance claim yet.
 - Geometry correction: bearish X-low/A-high/B-low/C-high/D-high and bullish inverse are now recorded; the source article's text does not explicitly name pivot polarity, so this remains a diagram-consistent interpretation.
-- Next gate: implement pivot/ratio unit tests and an explicit PRZ-entry/stop/TP state machine before running any performance test.
+- Next gate: validate the frozen CRAB-A TP1/TP2 variants on chronological pre-2026 train/validation data; keep 2026 untouched.

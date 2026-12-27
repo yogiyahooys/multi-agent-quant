@@ -178,15 +178,22 @@ def run_tl2_break_retest(
                         i + max_retest_bars if max_retest_bars is not None else None
                     )
             elif phase == "broken":
-                within_window = (
-                    retest_deadline is None or i <= retest_deadline
-                )
-                if break_index < i and within_window:
+                # A close back above before entry is a failed break; retain the
+                # confirmed line and wait for a fresh close-break.
+                if close > line_price:
+                    phase, break_index, retest_deadline = "confirmed", -1, None
+                elif retest_deadline is not None and i > retest_deadline:
+                    phase, break_index, retest_deadline = "confirmed", -1, None
+                elif break_index < i:
                     retest_high = (
                         wick_high if anchor_mode == "wick"
                         else max(float(candles[i]["open"]), close)
                     )
-                    if retest_high >= line_price * (1.0 - tol) and close < line_price:
+                    in_retest_zone = (
+                        line_price * (1.0 - tol) <= retest_high
+                        <= line_price * (1.0 + tol)
+                    )
+                    if in_retest_zone and close < line_price:
                         entry_i = i + 1
                         entry_ref = float(candles[entry_i]["open"])
                         entry_fill = entry_ref * (1.0 - slip_rate)

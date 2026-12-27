@@ -288,6 +288,16 @@ def run_crab_harmonic(
             skipped["overlapping_position"] += 1
             continue
 
+        # If the 3.618 invalidation level was already touched on the PRZ
+        # signal candle, do not open a trade after the stop has been breached.
+        signal_bar = candles[signal_index]
+        if (
+            (pattern.side == "SHORT" and float(signal_bar["high"]) >= stop)
+            or (pattern.side == "LONG" and float(signal_bar["low"]) <= stop)
+        ):
+            skipped["invalid_risk"] += 1
+            continue
+
         entry_ref = float(candles[entry_index]["open"])
         if pattern.side == "SHORT":
             reference_risk = stop - entry_ref

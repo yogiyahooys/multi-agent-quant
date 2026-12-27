@@ -16,9 +16,9 @@
 8. Trendline pivot anchors remain unavailable until right-side confirmation; regression tests cover confirmation timing.
 
 ## CI evidence
-- Research engine test job at commit `7a944fd07f5ca34598cfc01130b65fa6f662d98f`: **11 passed in 0.03s** on Ubuntu / Python 3.12.
-- This includes synthetic trendline retest + adverse stop-gap test, generic long/short stop gaps, same-bar stop-first, cost separation, malformed OHLC, duplicate timestamps, invalid risk, and pivot confirmation.
-- Repository-wide workflow at commit `b9c33640d68b4e5d79964cbb123e8afb8548d6a9`: **79 passed, 1 skipped in 1.19s** on Windows / Python 3.14. The previous collection error was fixed by adding `PYTHONPATH: railway_api`.
+- Research engine test job at commit `1a0e542d4e8e4873ee3a24067dfdc5e0d041d4ca`: **13 passed in 0.33s** on Ubuntu / Python 3.12.
+- This includes synthetic trendline retest + adverse stop-gap test, generic long/short stop gaps, same-bar stop-first, cost separation, malformed OHLC, duplicate timestamps, invalid risk, pivot confirmation, API stop-filter contract, and research-only safety mode.
+- Repository-wide workflow at commit `f0aa9d4d6d1d8737b691a8744298ae754209b755`: **79 passed, 1 skipped in 1.19s** on Windows / Python 3.14. The previous collection error was fixed by adding `PYTHONPATH: railway_api`. The latest rerun including the API filter contract test is running.
 
 ## Known limitations still open
 - Funding is not modelled. Binance USD-M perpetual results are therefore not fully costed.

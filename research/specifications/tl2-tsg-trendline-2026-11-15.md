@@ -40,16 +40,16 @@ Fetched live: 2026-12-27
 This is a coding interpretation to be tested separately; it must never be described as the exact article system.
 
 - Direction: bearish break of a confirmed rising support line only; bullish inverse is a separate version.
-- Anchor method: wick lows, consistent throughout.
-- Swing method: strict local pivot low with 2 bars left and 2 bars right; pivot becomes usable only after the second right-side bar closes.
+- Anchor method: run two separate variants, wick anchors and body anchors; never mix them within one line. When using body anchors, use body lows/highs consistently for line touches and retests, but always place the stop beyond the retest candle's wick high.
+- Swing method: strict local pivot low on the selected anchor series with 2 bars left and 2 bars right; pivot becomes usable only after the second right-side bar closes.
 - Candidate line: join two confirmed higher pivot lows, ordered by time.
 - Confirmation: third distinct retest after the second pivot is confirmed; candle low within ±0.20% of projected line and candle close >= line for an uptrend support.
 - Break: first subsequent candle close strictly below projected line; wick penetration alone does not count.
-- Retest: after break, within a pre-registered max 48 bars, candle high enters line zone (±0.20%) and closes below line.
+- Retest: after break, a wick/body high enters the line zone (±0.20%, matching the selected anchor method) and closes below line. Primary baseline has no retest timeout because the source specifies none; a 48-bar timeout is a separately labelled sensitivity variant.
 - Entry: next candle open, short.
-- Stop: max(retest candle high, entry reference) plus a pre-registered adverse buffer; if entry >= stop, reject and count the signal.
-- Exit: stop or first candle close above the then-current projected line, whichever occurs first. Exit at next candle open after reclaim confirmation to avoid same-close fill lookahead.
-- No fixed TP in the primary version because the source specifies none. A time stop may be used only as an explicitly labelled operational cap and must be reported separately.
+- Stop: retest candle wick high plus a pre-registered adverse buffer (initial coding value 1 bp, an assumption); if reference entry is at/above stop, reject and count the signal.
+- Exit: stop or first candle close above the then-current projected line, whichever occurs first. Exit at next candle open after reclaim confirmation to avoid same-close fill lookahead. A close back above before retest invalidates that break; wait for a fresh close-break.
+- No fixed TP in the primary version because the source specifies none. No retest timeout or time stop is applied in the primary baseline; 48-bar retest and 240-bar holding caps are separately labelled operational variants.
 - Cost model: explicit adverse fill prices, fee on entry and exit notional, spread if available, funding at actual funding timestamps. If unavailable, report each missing cost and do not call the result fully costed.
 - No lookahead: all pivot anchors, third-touch confirmation, break, and retest must be known at candle close; entry only on the following open.
 - Ambiguity sensitivity: test 0.10%, 0.20%, 0.30% touch zones and 24/48/96-bar retest windows only on training/validation data; choose/freeze one specification before any holdout inspection.

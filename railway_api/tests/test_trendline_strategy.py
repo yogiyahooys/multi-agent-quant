@@ -39,3 +39,35 @@ def test_no_pivot_lookahead_confirmation_is_stable():
     pivots_b = _pivot_lows(changed, 2, 2)
     assert (2, 4) in pivots_a
     assert (2, 4) in pivots_b
+
+
+def test_trendline_trade_gap_stop_uses_open_and_separates_costs():
+    candles = [
+        {"open": 110.0, "high": 112.0, "low": 108.0, "close": 110.0, "time": i}
+        for i in range(30)
+    ]
+    # Two confirmed rising pivot lows: indices 3 and 8.
+    candles[3].update({"low": 90.0})
+    candles[8].update({"low": 95.0})
+    # Third support touch, then close-break, then underside retest.
+    candles[14].update({"low": 101.0, "close": 102.0})
+    candles[16].update({"low": 101.5, "high": 104.0, "close": 102.0})
+    candles[18].update({"open": 103.6, "high": 104.5, "low": 102.5, "close": 103.8})
+    candles[19].update({"open": 103.5, "high": 103.9, "low": 103.0, "close": 103.4})
+    # Adverse gap through the short stop.
+    candles[20].update({"open": 105.0, "high": 106.0, "low": 104.0, "close": 105.0})
+
+    result = run_trendline_break_retest(
+        candles, fee_bps_per_side=5, slippage_bps_per_side=2,
+        touch_tolerance_pct=0.20, max_retest_bars=48,
+        max_holding_bars=10, pivot_left=2, pivot_right=2,
+    )
+    assert result["trade_count"] == 1
+    trade = result["trades"][0]
+    assert trade["exit_reason"] == "stop"
+    assert trade["stop_gap"] is True
+    assert trade["exit_reference_price"] == 105.0
+    assert trade["exit_fill_price"] > 105.0
+    assert trade["fee_r"] > 0
+    assert trade["slippage_r"] > 0
+    assert trade["net_r"] < trade["gross_r"]

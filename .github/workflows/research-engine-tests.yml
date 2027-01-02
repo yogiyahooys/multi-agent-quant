@@ -1,0 +1,82 @@
+name: Research engine tests
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master, "research/**"]
+
+jobs:
+  research-engine:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: railway_api
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: railway_api/requirements.txt
+      - name: Install research API dependencies and test runner
+        run: python -m pip install -r requirements.txt pytest==8.3.2
+      - name: Run research engine tests
+        env:
+          PYTHONPATH: .
+        run: python -m pytest -q tests
+
+  # One-shot engine reconciliation replay on branch pushes only.
+  # The 2026 sample was previously inspected; this is not a clean holdout
+  # and must never be used for parameter optimization or strategy selection.
+  tl1-same-data-replay:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/research/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out research branch
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install research dependencies
+        run: python -m pip install -r railway_api/requirements.txt
+      - name: Load frozen Binance USD-M dataset and replay both engines
+        env:
+          PYTHONPATH: railway_api
+        run: python research/replay/run_tl1_same_data_replay.py --output-dir replay-output
+      - name: Upload immutable dataset and replay ledgers
+        uses: actions/upload-artifact@v4
+        with:
+          name: tl1-btcusdt-1h-2025-12-27-to-2026-12-27
+          path: replay-output/
+          if-no-files-found: error
+          retention-days: 90
+
+
+  # Frozen pre-2026 train/validation run; does not load the 2026 holdout.
+  pre2026-strategy-validation:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/research/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out research branch
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install research dependencies
+        run: python -m pip install -r railway_api/requirements.txt
+      - name: Run frozen TL1, TL2-A and CRAB-A train/validation
+        env:
+          PYTHONPATH: railway_api
+        run: python research/replay/run_pre2026_strategy_validation.py --output-dir pre2026-validation-output
+      - name: Upload train/validation ledgers and metrics
+        uses: actions/upload-artifact@v4
+        with:
+          name: btcusdt-1h-clean-pre2026-tl1-tl2-crab-validation
+          path: pre2026-validation-output/
+          if-no-files-found: error
+          retention-days: 90

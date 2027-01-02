@@ -51,6 +51,8 @@ async def trendline_backtest(
     days: int = Query(default=365, ge=1, le=365),
     fee_bps_per_side: float = Query(default=5.0, ge=0, le=100),
     slippage_bps_per_side: float = Query(default=2.0, ge=0, le=100),
+    min_stop_distance_pct: float = Query(default=0.0, ge=0, le=100),
+    min_stop_distance_abs: float = Query(default=0.0, ge=0),
 ) -> dict:
     try:
         candles = await fetch_futures_history(symbol, interval, days, max_bars=20000)
@@ -60,6 +62,8 @@ async def trendline_backtest(
             candles,
             fee_bps_per_side=fee_bps_per_side,
             slippage_bps_per_side=slippage_bps_per_side,
+            min_stop_distance_pct=min_stop_distance_pct,
+            min_stop_distance_abs=min_stop_distance_abs,
         )
         result.update({
             "strategy": "TSG Trendline Break and Retest",
